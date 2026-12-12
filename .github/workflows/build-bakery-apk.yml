@@ -25,7 +25,7 @@ concurrency:
 jobs:
   build:
     # Only the dedicated device-review branch may build an APK; this workflow never publishes a commercial release.
-    if: github.ref == 'refs/heads/review/bakery-2.8.1-device-acceptance' || github.event.pull_request.head.ref == 'review/bakery-2.8.1-device-acceptance'
+    if: github.ref == 'refs/heads/review/bakery-2.8.1-device-acceptance' || github.ref == 'refs/heads/feature/bakery-2.8.3-bilingual-ui' || github.event.pull_request.head.ref == 'review/bakery-2.8.1-device-acceptance' || github.event.pull_request.head.ref == 'feature/bakery-2.8.3-bilingual-ui'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -81,7 +81,7 @@ jobs:
           for (const [key, value] of Object.entries(expected)) {
             if (!gradle.includes(`${key} '${value}'`)) throw new Error(`Release identity mismatch: ${key}`);
           }
-          if (!gradle.includes("versionCode 280001")) throw new Error("Release identity mismatch: versionCode");
+          if (!gradle.includes("versionCode 280002")) throw new Error("Release identity mismatch: versionCode");
           for (const price of ["55,000 جنيه سوداني", "550,000 جنيه سوداني", "1,050,000 جنيه سوداني"]) {
             if (!app.includes(price)) throw new Error(`App is missing approved price: ${price}`);
           }
