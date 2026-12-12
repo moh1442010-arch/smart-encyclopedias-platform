@@ -247,6 +247,7 @@ public final class UiText {
     }
     private static void applyTree(Context context, View view, boolean en) {
         if (view == null) return;
+        view.setLayoutDirection(en ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         if (view instanceof TextView) {
             TextView tv = (TextView)view;
             if (!(tv instanceof EditText)) {
