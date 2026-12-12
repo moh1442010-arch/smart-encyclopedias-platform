@@ -1,4 +1,5 @@
 name: Build Al-Mizan Bakery 2.8.1 Device-Review APK (no commercial release)
+# Re-run the signed 2.8.1 device-review build after the activation portal repair.
 
 on:
   workflow_dispatch:
