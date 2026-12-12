@@ -130,6 +130,39 @@ public class EnterpriseSchemaMigrationTest {
             db.close();context.deleteDatabase(name);context.deleteDatabase(name+"-wal");context.deleteDatabase(name+"-shm");
         }
     }
+    @Test public void bakeryAndFactoryLedgersRemainInSeparateEncryptedDatabases() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String suffix=String.valueOf(System.currentTimeMillis());
+        String bakeryName="isolation_bakery_"+suffix+".db";
+        String factoryName="isolation_factory_"+suffix+".db";
+        SQLiteDatabase bakery=SecureDatabase.open(context,bakeryName);
+        SQLiteDatabase factory=SecureDatabase.open(context,factoryName);
+        try {
+            EnterpriseSchema.ensure(bakery);
+            EnterpriseSchema.ensure(factory);
+            bakery.execSQL("UPDATE company_settings SET business_name='مخبز مستقل' WHERE id=1");
+            factory.execSQL("UPDATE company_settings SET business_name='مصنع مستقل' WHERE id=1");
+            bakery.execSQL("INSERT INTO financial_periods(period_code,start_date,end_date,status) VALUES('BAKERY-FY26','2026-01-01','2026-12-31','OPEN')");
+            factory.execSQL("INSERT INTO financial_periods(period_code,start_date,end_date,status) VALUES('FACTORY-FY26','2026-01-01','2026-12-31','OPEN')");
+            Cursor bakeryIdentity=bakery.rawQuery("SELECT business_name FROM company_settings WHERE id=1",null);
+            try { assertTrue(bakeryIdentity.moveToFirst());assertEquals("مخبز مستقل",bakeryIdentity.getString(0)); }
+            finally { bakeryIdentity.close(); }
+            Cursor factoryIdentity=factory.rawQuery("SELECT business_name FROM company_settings WHERE id=1",null);
+            try { assertTrue(factoryIdentity.moveToFirst());assertEquals("مصنع مستقل",factoryIdentity.getString(0)); }
+            finally { factoryIdentity.close(); }
+            Cursor bakeryPeriods=bakery.rawQuery("SELECT period_code FROM financial_periods",null);
+            try { assertTrue(bakeryPeriods.moveToFirst());assertEquals("BAKERY-FY26",bakeryPeriods.getString(0));assertFalse(bakeryPeriods.moveToNext()); }
+            finally { bakeryPeriods.close(); }
+            Cursor factoryPeriods=factory.rawQuery("SELECT period_code FROM financial_periods",null);
+            try { assertTrue(factoryPeriods.moveToFirst());assertEquals("FACTORY-FY26",factoryPeriods.getString(0));assertFalse(factoryPeriods.moveToNext()); }
+            finally { factoryPeriods.close(); }
+        } finally {
+            bakery.close();factory.close();
+            context.deleteDatabase(bakeryName);context.deleteDatabase(bakeryName+"-wal");context.deleteDatabase(bakeryName+"-shm");
+            context.deleteDatabase(factoryName);context.deleteDatabase(factoryName+"-wal");context.deleteDatabase(factoryName+"-shm");
+        }
+    }
+
     @Test public void permissionMatrixIsBranchScopedAndLeastPrivilege() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         String name="permission_matrix_"+System.currentTimeMillis()+".db";
