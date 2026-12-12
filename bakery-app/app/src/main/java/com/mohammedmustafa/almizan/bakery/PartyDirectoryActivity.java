@@ -16,7 +16,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.ArrayList;
 
-public class PartyDirectoryActivity extends Activity {
+public class PartyDirectoryActivity extends LocalizedActivity {
     private static final int NAVY=0xFF0B1F3A,GOLD=0xFFD4AF37;
     private PartyDirectory.Db helper;
     private SQLiteDatabase db;
@@ -53,6 +53,7 @@ public class PartyDirectoryActivity extends Activity {
     private void render(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(12,10,12,12);root.setBackgroundColor(0xFFF6F8FB);
         TextView title=new TextView(this);title.setText(getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز")+"\\nسجل العملاء والموردين والحسابات البنكية");title.setTextSize(20);title.setTextColor(NAVY);title.setGravity(Gravity.CENTER);root.addView(title);
+        addLanguageButton(root);
         Button home=button("⌂ الرئيسية");home.setOnClickListener(v->{Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);finish();});root.addView(home);
         Button back=button("↩ رجوع إلى الشاشة السابقة");back.setOnClickListener(v->finish());root.addView(back);
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -156,7 +157,7 @@ public class PartyDirectoryActivity extends Activity {
     private long quantity(EditText e){String s=e.getText().toString().trim();if(s.isEmpty())return 0;return LocalizedNumberParser.parseScaled(s,3);}
     private int dp(int v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
     private String today(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
-    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private void toast(String s){Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show();}
 
     private static final class TextWatcherAmount {
         static void watch(EditText[] fields,Runnable update){
