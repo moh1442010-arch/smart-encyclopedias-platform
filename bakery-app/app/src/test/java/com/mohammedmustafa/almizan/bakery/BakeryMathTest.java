@@ -98,6 +98,16 @@ public class BakeryMathTest {
         assertEquals(180000L, dailyCost);
         assertEquals(70000L, BakeryMath.salesLessOperatingCost(250000L, dailyCost));
     }
+    @Test public void operatingProfitIncludesMaterialsLabourAndShopExpenses() {
+        long totalCost = BakeryMath.totalOperatingCost(100000L, 30000L, 65000L);
+        assertEquals(195000L, totalCost);
+        assertEquals(55000L, BakeryMath.salesLessOperatingCost(250000L, totalCost));
+    }
+
+    @Test(expected=IllegalArgumentException.class) public void rejectsNegativeOperatingCostComponents() {
+        BakeryMath.totalOperatingCost(100L, -1L, 20L);
+    }
+
     @Test(expected=IllegalArgumentException.class) public void newProfitFormulaRejectsNegativeCollections() {
         BakeryMath.salesLessOperatingCost(-1L,0L);
     }
