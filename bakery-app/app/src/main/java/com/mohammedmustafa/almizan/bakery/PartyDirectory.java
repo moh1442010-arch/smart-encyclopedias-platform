@@ -158,12 +158,12 @@ final class PartyDirectory {
         Cursor c=db.rawQuery("SELECT id,name,phone FROM "+table+" WHERE active=1 ORDER BY name COLLATE NOCASE",null);
         List<Party> all=new ArrayList<>();
         try{while(c.moveToNext())all.add(new Party(c.getLong(0),c.getString(1),c.getString(2)));}finally{c.close();helper.close();}
-        if(all.isEmpty()){new AlertDialog.Builder(activity).setMessage(customer?"لا يوجد عملاء مسجلون. أضف العميل أولاً من سجل العملاء والموردين.":"لا يوجد موردون مسجلون. أضف المورد أولاً من سجل العملاء والموردين.").setPositiveButton("حسنًا",null).show();return;}
+        if(all.isEmpty()){new LocalizedAlertDialogBuilder(activity).setMessage(customer?"لا يوجد عملاء مسجلون. أضف العميل أولاً من سجل العملاء والموردين.":"لا يوجد موردون مسجلون. أضف المورد أولاً من سجل العملاء والموردين.").setPositiveButton("حسنًا",null).show();return;}
         LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(12,8,12,8);
         EditText search=new EditText(activity);search.setSingleLine(true);search.setHint(customer?"ابحث باسم العميل أو الهاتف":"ابحث باسم المورد أو الهاتف");box.addView(search);
         ListView list=new ListView(activity);box.addView(list,new LinearLayout.LayoutParams(-1,0,1f));
         ArrayAdapter<Party> adapter=new ArrayAdapter<>(activity,android.R.layout.simple_list_item_1,new ArrayList<>(all));list.setAdapter(adapter);
-        AlertDialog dialog=new AlertDialog.Builder(activity).setTitle(customer?"اختيار عميل":"اختيار مورد").setView(box).setNegativeButton("إلغاء",null).create();
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(activity).setTitle(customer?"اختيار عميل":"اختيار مورد").setView(box).setNegativeButton("إلغاء",null).create();
         list.setOnItemClickListener((parent,view,position,id)->{Party p=adapter.getItem(position);if(p!=null)callback.onSelected(p.id,p.name);dialog.dismiss();});
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
