@@ -75,8 +75,11 @@ final class FactoryBackup {
         return a+b;
     }
 
-    static JSONObject export(Context context) throws Exception {
-        SQLiteDatabase db = open(context);
+    static JSONObject export(Context context) throws Exception { return export(context,DB_NAME); }
+
+    // Package-private database override keeps instrumentation tests isolated from real user data.
+    static JSONObject export(Context context,String databaseName) throws Exception {
+        SQLiteDatabase db = open(context,databaseName);
         try {
             ensureSchema(db);
             JSONObject root = new JSONObject();
@@ -222,9 +225,12 @@ final class FactoryBackup {
         if ("supplier_payment_records".equals(table) && row.getLong("bank")>0 && row.optString("bank_ref").trim().isEmpty()) throw new IllegalArgumentException("Missing supplier Bankak reference");
     }
 
-    static void restore(Context context, JSONObject root) throws Exception {
+    static void restore(Context context, JSONObject root) throws Exception { restore(context,root,DB_NAME); }
+
+    // Package-private database override keeps instrumentation tests isolated from real user data.
+    static void restore(Context context, JSONObject root,String databaseName) throws Exception {
         validate(root);
-        SQLiteDatabase db = open(context);
+        SQLiteDatabase db = open(context,databaseName);
         try {
             ensureSchema(db);
             db.beginTransaction();
@@ -284,8 +290,11 @@ final class FactoryBackup {
 
     private static void ensureColumn(SQLiteDatabase d,String table,String column,String definition){Cursor c=d.rawQuery("PRAGMA table_info("+table+")",null);boolean found=false;try{while(c.moveToNext())if(column.equals(c.getString(1)))found=true;}finally{c.close();}if(!found)d.execSQL("ALTER TABLE "+table+" ADD COLUMN "+column+" "+definition);}
 
-    private static SQLiteDatabase open(Context context) {
-        return SecureDatabase.open(context, DB_NAME);
+    private static SQLiteDatabase open(Context context) { return open(context,DB_NAME); }
+
+    private static SQLiteDatabase open(Context context,String databaseName) {
+        if(databaseName==null||databaseName.trim().isEmpty()||databaseName.contains("/")) throw new IllegalArgumentException("Invalid factory database name");
+        return SecureDatabase.open(context,databaseName);
     }
 
     private static void ensureSchema(SQLiteDatabase d) {
