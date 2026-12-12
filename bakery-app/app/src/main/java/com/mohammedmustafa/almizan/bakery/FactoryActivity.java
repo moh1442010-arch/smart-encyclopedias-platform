@@ -11,7 +11,7 @@ import android.widget.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-public class FactoryActivity extends Activity {
+public class FactoryActivity extends LocalizedActivity {
     private static final int NAVY=Color.rgb(11,31,58), GOLD=Color.rgb(212,175,55);
     private DB db; private LinearLayout body; private String screen="home";
     private final android.os.Handler entitlementHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -34,7 +34,7 @@ public class FactoryActivity extends Activity {
     private static final String[][] DEFAULT_PRODUCTS={{"باسطة","باسطة"},{"فطائر","فطائر"},{"خبائز","خبائز"},{"حلويات","حلويات"},{"بلح شام","بلح شام"},{"كيك","مخبوزات"},{"بسكويت","مخبوزات"},{"معمول","حلويات"},{"كنافة","حلويات"},{"دونات","مخبوزات"},{"سمبوسة","فطائر"},{"خبز","خبائز"},{"صامولي","خبائز"},{"بيتزا","فطائر"}};
     private String today(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
     private String businessName(){android.content.SharedPreferences factory=getSharedPreferences("factory_profile",MODE_PRIVATE);String n=factory.getString("business_name",null);if(n==null){String legacy=getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","");n=legacy==null?"":legacy.trim();if(!n.isEmpty())factory.edit().putString("business_name",n).apply();}return n==null||n.trim().isEmpty()?"المصنع":n.trim();}
-    private void editFactoryName(){EditText name=cell("اسم المصنع",false);name.setText(businessName().equals("المصنع")?"":businessName());new AlertDialog.Builder(this).setTitle("بيانات المصنع").setMessage("اسم مستقل للمصنع، لا يغيّر اسم المخبز ولا يربط دفاترهما.").setView(name).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(d,w)->{String value=name.getText().toString().trim();if(value.length()<2){toast("أدخل اسم المصنع بصورة صحيحة");return;}getSharedPreferences("factory_profile",MODE_PRIVATE).edit().putString("business_name",value).apply();toast("تم حفظ اسم المصنع بصورة مستقلة");home();}).show();}
+    private void editFactoryName(){EditText name=cell("اسم المصنع",false);name.setText(businessName().equals("المصنع")?"":businessName());new LocalizedAlertDialogBuilder(this).setTitle("بيانات المصنع").setMessage("اسم مستقل للمصنع، لا يغيّر اسم المخبز ولا يربط دفاترهما.").setView(name).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(d,w)->{String value=name.getText().toString().trim();if(value.length()<2){toast("أدخل اسم المصنع بصورة صحيحة");return;}getSharedPreferences("factory_profile",MODE_PRIVATE).edit().putString("business_name",value).apply();toast("تم حفظ اسم المصنع بصورة مستقلة");home();}).show();}
     private void printVisibleScreen(String title){
         StringBuilder out=new StringBuilder("المنشأة: ").append(businessName()).append("\\nالمصنع: مصنع الخبائز والحلويات والباسطة\\nالشاشة: ").append(title).append("\\nالتاريخ: ").append(today()).append("\\n\\n");
         appendPrintable(body,out);if(out.length()<100){toast("لا توجد بيانات ظاهرة للطباعة.");return;}
@@ -71,6 +71,7 @@ public class FactoryActivity extends Activity {
     private void frame(String title){
         screen="الرئيسية".equals(title)?"home":title; LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setPadding(14,12,14,16);root.setBackgroundColor(Color.rgb(246,248,251));
         TextView head=label(businessName()+"\n🏭 مصنع الخبائز والحلويات والباسطة — "+title,21);head.setTextColor(NAVY);head.setBackgroundColor(Color.WHITE);head.setGravity(Gravity.CENTER);root.addView(head);
+        addLanguageButton(root);
         root.addView(btn("⌂ العودة إلى مصنع الخبائز والحلويات والباسطة",()->home()));
         root.addView(btn("↩ العودة إلى قائمة المخبز الرئيسية",()->finish()));
         root.addView(btn("⌂ الرئيسية",()->{Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);finish();}));
@@ -80,7 +81,7 @@ public class FactoryActivity extends Activity {
         frame("الرئيسية");
         body.addView(label("المنشأة: "+businessName()+"\\nنظام مستقل عن دفاتر المخبز. كل المخزون والحركات والتكاليف هنا محفوظة في قاعدة بيانات منفصلة.",15));
         body.addView(btn("تعديل اسم المصنع",()->editFactoryName()));
-        body.addView(btn("🖨️ إعداد الطابعة / طباعة تقرير المصنع",()->{new AlertDialog.Builder(this).setTitle("الطباعة").setMessage("ستظهر طابعات Android المتاحة. يمكن استخدام طابعة Bluetooth أو Wi-Fi أو USB إذا كان نظام الجهاز يوفر خدمتها.").setNegativeButton("إغلاق",null).setPositiveButton("طباعة تقرير المصنع",(d,w)->printFactoryDaily()).show();}));
+        body.addView(btn("🖨️ إعداد الطابعة / طباعة تقرير المصنع",()->{new LocalizedAlertDialogBuilder(this).setTitle("الطباعة").setMessage("ستظهر طابعات Android المتاحة. يمكن استخدام طابعة Bluetooth أو Wi-Fi أو USB إذا كان نظام الجهاز يوفر خدمتها.").setNegativeButton("إغلاق",null).setPositiveButton("طباعة تقرير المصنع",(d,w)->printFactoryDaily()).show();}));
         body.addView(btn("سجل عملاء وموردي المصنع",()->factoryParties()));
         body.addView(btn("1. مخزن المواد الخام ومستلزمات المصنع",()->warehouse()));
         body.addView(btn("2. الإنتاج: اسم المنتج والكمية وسعر الوحدة",()->products()));
@@ -116,7 +117,7 @@ public class FactoryActivity extends Activity {
         horizontalFields(n,u,q,unitPrice,paidCash,paidBank,bankRef);
         body.addView(btn("حفظ فاتورة المورد وتحديث المخزون",()->{String name=n.getText().toString().trim(),unit=u.getText().toString().trim(),ref=bankRef.getText().toString().trim();long qty=num(q),price=money(unitPrice),cashPaid=money(paidCash),bankPaid=money(paidBank);if(supplierId[0]<=0||name.isEmpty()||unit.isEmpty()||qty<=0||price<0||cashPaid<0||bankPaid<0){toast("اختر مورداً مسجلاً وأدخل الصنف والكمية والسعر والسداد");return;}try{long total=java.math.BigDecimal.valueOf(qty).multiply(java.math.BigDecimal.valueOf(price)).divide(java.math.BigDecimal.valueOf(1000),0,java.math.RoundingMode.HALF_UP).longValueExact();if(cashPaid>total||bankPaid>total-cashPaid||(bankPaid>0&&ref.isEmpty()))throw new IllegalArgumentException("راجع السداد ورقم العملية؛ لا يمكن أن يتجاوز المدفوع قيمة الفاتورة.");db.receive(name,unit,qty,total,supplierId[0],supplier.getText().toString(),cashPaid,bankPaid,ref);
                 String invoice="التاريخ: "+today()+"\\nالمورد: "+supplier.getText()+"\\nالصنف: "+name+"\\nالوحدة: "+unit+"\\nالكمية: "+(qty/1000.0)+"\\nقيمة الفاتورة: "+total+" جنيه\\nسداد نقدي: "+cashPaid+" جنيه\\nسداد بنكك: "+bankPaid+" جنيه\\nرقم العملية: "+ref+"\\nالمديونية: "+(total-cashPaid-bankPaid)+" جنيه";
-                new AlertDialog.Builder(this).setTitle("تم حفظ فاتورة المورد").setMessage("تم تحديث المخزون. هل تريد طباعة الفاتورة؟").setNegativeButton("لاحقاً",(d,w)->warehouse()).setPositiveButton("🖨️ طباعة الفاتورة",(d,w)->{try{PrinterService.print(this,businessName(),"فاتورة مشتريات",invoice);}catch(Exception ex){toast("تعذر الطباعة: "+ex.getMessage());}warehouse();}).show();}catch(Exception ex){toast("تعذر تسجيل فاتورة المورد: "+ex.getMessage());}}));
+                new LocalizedAlertDialogBuilder(this).setTitle("تم حفظ فاتورة المورد").setMessage("تم تحديث المخزون. هل تريد طباعة الفاتورة؟").setNegativeButton("لاحقاً",(d,w)->warehouse()).setPositiveButton("🖨️ طباعة الفاتورة",(d,w)->{try{PrinterService.print(this,businessName(),"فاتورة مشتريات",invoice);}catch(Exception ex){toast("تعذر الطباعة: "+ex.getMessage());}warehouse();}).show();}catch(Exception ex){toast("تعذر تسجيل فاتورة المورد: "+ex.getMessage());}}));
         body.addView(label("سداد مديونية مورد",16));
         EditText paySupplier=cell("المورد المختار للسداد",false);paySupplier.setFocusable(false);final long[] paySupplierId={0};
         horizontalFields(paySupplier);
@@ -185,7 +186,7 @@ public class FactoryActivity extends Activity {
                 if(total<=0||c>total||bk>total-c||(bk>0&&br.isEmpty())){toast("راجع الإجمالي والتحصيل ورقم بنكك");return;}
                 db.sell(pid,customerId[0],q,total,c,bk,cust,br,channel);
                 String invoice="رقم المستند: POS-"+System.currentTimeMillis()+"\\nالتاريخ: "+today()+"\\nالعميل: "+cust+"\\nالمنتج: "+product.getText()+"\\nالكمية: "+(q/1000.0)+"\\nسعر الوحدة: "+p+" جنيه\\nالإجمالي: "+total+" جنيه\\nنقدي: "+c+" جنيه\\nبنكك: "+bk+" جنيه\\nرقم العملية: "+br+"\\nالآجل: "+(total-c-bk)+" جنيه";
-                new AlertDialog.Builder(this).setTitle("تم حفظ فاتورة البيع").setMessage("الإجمالي "+total+" جنيه. هل تريد طباعة الفاتورة الآن؟").setNegativeButton("لاحقاً",(d,w)->pointOfSale()).setPositiveButton("🖨️ طباعة الفاتورة",(d,w)->{try{PrinterService.print(this,businessName(),"فاتورة بيع",invoice);}catch(Exception ex){toast("تعذر الطباعة: "+ex.getMessage());}pointOfSale();}).show();
+                new LocalizedAlertDialogBuilder(this).setTitle("تم حفظ فاتورة البيع").setMessage("الإجمالي "+total+" جنيه. هل تريد طباعة الفاتورة الآن؟").setNegativeButton("لاحقاً",(d,w)->pointOfSale()).setPositiveButton("🖨️ طباعة الفاتورة",(d,w)->{try{PrinterService.print(this,businessName(),"فاتورة بيع",invoice);}catch(Exception ex){toast("تعذر الطباعة: "+ex.getMessage());}pointOfSale();}).show();
             }catch(Exception ex){toast("لم يتم البيع: "+ex.getMessage());}
         }));
         body.addView(label("تحصيل مديونية سابقة",15));
@@ -298,7 +299,7 @@ public class FactoryActivity extends Activity {
         EditText phone=new EditText(this);phone.setSingleLine(true);phone.setHint("رقم الهاتف");phone.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         EditText iban=new EditText(this);iban.setSingleLine(true);iban.setHint("رقم الحساب أو IBAN (اختياري)");
         form.addView(name);form.addView(phone);form.addView(iban);
-        new AlertDialog.Builder(this).setTitle(title).setView(form).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(d,w)->{
+        new LocalizedAlertDialogBuilder(this).setTitle(title).setView(form).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(d,w)->{
             try{long id=db.addFactoryParty(type,name.getText().toString(),phone.getText().toString(),iban.getText().toString());String n=name.getText().toString().trim();toast("تم حفظ الطرف في سجل المصنع المستقل");if(selected!=null)selected.onSelect(id,n);else factoryParties();}
             catch(Exception ex){toast("تعذر حفظ الطرف: "+ex.getMessage());}
         }).show();
@@ -331,7 +332,7 @@ public class FactoryActivity extends Activity {
     private void listFactoryParties(String type){
         Cursor cur=null;try{cur=db.searchFactoryParties(type,"");while(cur.moveToNext()){String phone=cur.getString(2),iban=cur.getString(3);body.addView(label(cur.getString(1)+(phone==null||phone.isEmpty()?"":" | "+phone)+(iban==null||iban.isEmpty()?"":" | "+iban),14));}}catch(Exception ex){body.addView(label("تعذر عرض سجل الأطراف: "+ex.getMessage(),13));}finally{if(cur!=null)cur.close();}
     }
-    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private void toast(String s){Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show();}
 
     private static class DB extends SQLiteOpenHelper {
         DB(Context c){super(c,"almizan_factory_1.db",SecureDatabase.passphrase(c,"almizan_factory_1.db"),null,11,0,null,null,false);}
