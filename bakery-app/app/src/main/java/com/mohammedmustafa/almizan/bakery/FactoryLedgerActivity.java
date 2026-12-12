@@ -49,11 +49,11 @@ public class FactoryLedgerActivity extends Activity {
         db.execSQL("CREATE TABLE IF NOT EXISTS journal_lines(id INTEGER PRIMARY KEY,entry_id INTEGER NOT NULL,account TEXT NOT NULL,debit INTEGER NOT NULL DEFAULT 0,credit INTEGER NOT NULL DEFAULT 0)");
     }
     private void frame(String title){
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(12,10,12,12);root.setBackgroundColor(Color.rgb(246,248,251));
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setPadding(12,10,12,12);root.setBackgroundColor(Color.rgb(246,248,251));
         TextView h=label(getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز")+"\\nدفتر المصنع — "+title,20);h.setTextColor(Color.rgb(11,31,58));h.setGravity(Gravity.CENTER);root.addView(h);
         root.addView(button("العودة إلى مصنع الخبائز والحلويات",()->finish()));
         root.addView(button("⌂ الرئيسية",()->{Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);finish();}));
-        ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("🖨️ طباعة الشاشة الحالية",()->printVisibleScreen(title)));setContentView(root);
+        ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("🖨️ طباعة الشاشة الحالية",()->printVisibleScreen(title)));setContentView(root);
     }
     private void printVisibleScreen(String title){
         String business=getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز");
