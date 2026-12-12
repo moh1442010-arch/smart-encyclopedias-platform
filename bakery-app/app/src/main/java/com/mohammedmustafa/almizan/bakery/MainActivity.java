@@ -54,7 +54,7 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import android.util.Base64;
 
-public class MainActivity extends Activity {
+public class MainActivity extends LocalizedActivity {
     // API-23-compatible checked arithmetic; avoid Math.*Exact methods introduced in API 24.
     private static long exactAdd(long a,long b){
         if((b>0&&a>Long.MAX_VALUE-b)||(b<0&&a<Long.MIN_VALUE-b))throw new ArithmeticException("long overflow");
@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
         confirm.setSingleLine(true);
         confirm.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         box.addView(confirm);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("🏭 إعداد المنشأة وكلمة المرور")
+        AlertDialog dialog = new LocalizedAlertDialogBuilder(this).setTitle("🏭 إعداد المنشأة وكلمة المرور")
             .setView(box).setCancelable(false)
             .setPositiveButton("حفظ كلمة المرور", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -268,7 +268,7 @@ public class MainActivity extends Activity {
         box.addView(text("المنشأة: "+businessName(),17));
         box.addView(text("افتح الدفاتر بكلمة المرور التي أنشأتها عند أول تشغيل.", 15));
         box.addView(pin);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("🔐 تسجيل الدخول")
+        AlertDialog dialog = new LocalizedAlertDialogBuilder(this).setTitle("🔐 تسجيل الدخول")
             .setView(box).setCancelable(false)
             .setPositiveButton("دخول", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -463,7 +463,7 @@ public class MainActivity extends Activity {
         activateParams.topMargin = 10;
         header.addView(activate, activateParams);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new LocalizedAlertDialogBuilder(this)
             .setCustomTitle(header)
             .setView(scroll)
             .setNegativeButton("إلغاء", null)
@@ -572,6 +572,7 @@ public class MainActivity extends Activity {
         titles.addView(name);
         titles.addView(subtitle);
         head.addView(titles,new LinearLayout.LayoutParams(0,-2,1f));
+        addLanguageButton(head);
         head.setElevation(5f);
         root.addView(head);
         if (!title.startsWith("🥖 المحاسب الميزان للمخابز")) {
@@ -603,11 +604,11 @@ public class MainActivity extends Activity {
     }
     private void editBusinessName(){
         EditText field=new EditText(this);field.setSingleLine(true);field.setHint("اسم المخبز أو المصنع");field.setText(businessName());
-        new AlertDialog.Builder(this).setTitle("بيانات المنشأة").setMessage("سيظهر الاسم في رأس الشاشات والمطبوعات.").setView(field)
+        new LocalizedAlertDialogBuilder(this).setTitle("بيانات المنشأة").setMessage("سيظهر الاسم في رأس الشاشات والمطبوعات.").setView(field)
             .setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(d,w)->{String n=field.getText().toString().trim();if(n.length()<2){toast("أدخل اسماً صحيحاً");return;}getSharedPreferences("bakery_profile",MODE_PRIVATE).edit().putString("business_name",n).apply();ContentValues cv=new ContentValues();cv.put("business_name",n);store.getWritableDatabase().update("company_settings",cv,"id=1",null);buildHome();}).show();
     }
     private void showPrinterSettings(){
-        new AlertDialog.Builder(this).setTitle("🖨️ الطابعة الثابتة")
+        new LocalizedAlertDialogBuilder(this).setTitle("🖨️ الطابعة الثابتة")
             .setMessage("تتم الطباعة عبر خدمة الطباعة في Android. اختر الطابعة مرة واحدة من نافذة الطباعة؛ يحتفظ Android بآخر وجهة طباعة استخدمتها. يمكنك اختيار طابعة Bluetooth أو Wi-Fi أو USB إذا كانت خدمتها مثبتة، أو اختيار حفظ PDF. الطباعة المحلية لا تحتاج إلى الإنترنت.")
             .setNegativeButton("إغلاق",null)
             .setPositiveButton("اختبار الطباعة",(d,w)->printText("اختبار الطابعة",businessName()+"\\nاختبار اتصال الطباعة\\n"+day))
@@ -984,7 +985,7 @@ public class MainActivity extends Activity {
         Button add=button("＋ إضافة مادة للمخزون"); add.setOnClickListener(v->addInventoryRow(table,rows,"","","","")); box.addView(add);
         box.addView(text("المعدات (اختياري)",14)); EditText equipment=inventoryCell(saved.optString("equipment",""),"اسم المعدة وحالتها",false); box.addView(equipment);
         box.addView(text("ملاحظات المخزن",14)); EditText notes=inventoryCell(saved.optString("notes",""),"ملاحظات",false); box.addView(notes);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("📦 المخزن والتكلفة حسب الاستهلاك — "+day).setView(scroll).setNegativeButton("إلغاء",null).setPositiveButton("حفظ جدول المخزون",null).create();
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("📦 المخزن والتكلفة حسب الاستهلاك — "+day).setView(scroll).setNegativeButton("إلغاء",null).setPositiveButton("حفظ جدول المخزون",null).create();
         dialog.setOnShowListener(ignored->{
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try {
@@ -1049,7 +1050,7 @@ public class MainActivity extends Activity {
         Button add=button("＋ إضافة عامل"); add.setOnClickListener(v->addWorkerTableRow(table,rows,"","","","")); box.addView(add);
         box.addView(text("ملاحظات يومية العمال",14));
         EditText notes=ruledCell(saved.optString("notes",""),"ملاحظات اختيارية",false); notes.setGravity(Gravity.TOP|Gravity.RIGHT); notes.setMinLines(2); box.addView(notes);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("يومية العمال — "+day).setView(scroll)
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("يومية العمال — "+day).setView(scroll)
             .setNegativeButton("إلغاء",null).setPositiveButton("حفظ الجدول",null).create();
         dialog.setOnShowListener(ignored->{
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -1100,7 +1101,7 @@ public class MainActivity extends Activity {
         for(EditText[] x:rows)x[0].addTextChangedListener(watcher);
         add.setOnClickListener(v->{addBankTransferRow(table,rows,"","");rows.get(rows.size()-1)[0].addTextChangedListener(watcher);calc.run();});calc.run();
         EditText notes=ruledCell(saved.optString("notes",""),"ملاحظات",false);box.addView(notes);
-        AlertDialog dlg=new AlertDialog.Builder(this).setTitle("بيع الشباك — "+day).setView(sc).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",null).create();
+        AlertDialog dlg=new LocalizedAlertDialogBuilder(this).setTitle("بيع الشباك — "+day).setView(sc).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",null).create();
         dlg.setOnShowListener(x->dlg.getButton(-1).setOnClickListener(v->{try{
             long c=parseLong(cash.getText().toString()),d=parseLong(debt.getText().toString()),b=0;if(c<0||d<0)throw new IllegalArgumentException("المبالغ لا تقبل السالب");
             StringBuilder tx=new StringBuilder();for(EditText[] row:rows){String a=row[0].getText().toString().trim(),ref=row[1].getText().toString().trim();if(a.isEmpty()&&ref.isEmpty())continue;long n=parseLong(a);if(n<=0||ref.isEmpty())throw new IllegalArgumentException("كل تحويل يحتاج مبلغًا موجبًا ورقم عملية");b=exactAdd(b,n);if(tx.length()>0)tx.append("\n");tx.append(n).append(" | ").append(ref.replace("|","/"));}
@@ -1131,7 +1132,7 @@ public class MainActivity extends Activity {
         if(rows.isEmpty())addDistributionTableRow(table,rows,"","","","","","","");box.addView(table);
         Button add=button("＋ إضافة عميل");add.setOnClickListener(v->addDistributionTableRow(table,rows,"","","","","","",""));box.addView(add);
         EditText notes=ruledCell(saved.optString("notes",""),"ملاحظات التوزيع",false);box.addView(notes);
-        AlertDialog dlg=new AlertDialog.Builder(this).setTitle("التوزيع — "+day).setView(sc).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",null).create();
+        AlertDialog dlg=new LocalizedAlertDialogBuilder(this).setTitle("التوزيع — "+day).setView(sc).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",null).create();
         dlg.setOnShowListener(x->dlg.getButton(-1).setOnClickListener(v->{try{
             StringBuilder out=new StringBuilder(),names=new StringBuilder();for(EditText[] row:rows){
                 String customer=row[0].getText().toString().trim(),q=row[1].getText().toString().trim(),c=row[2].getText().toString().trim(),b=row[3].getText().toString().trim(),ref=row[4].getText().toString().trim(),d=row[5].getText().toString().trim(),f=row[6].getText().toString().trim();
@@ -1217,7 +1218,7 @@ public class MainActivity extends Activity {
         recalc.run();
         EditText notes=ruledCell(saved.optString("notes",""),"ملاحظات شغل اليوم (اختياري)",false);
         box.addView(text("ملاحظات شغل اليوم",14)); box.addView(notes);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("🥖 شغل اليوم والقطعيات — "+day).setView(scroll)
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("🥖 شغل اليوم والقطعيات — "+day).setView(scroll)
             .setNegativeButton("إلغاء",null).setNeutralButton("🖨️ طباعة البيانات",null).setPositiveButton("حفظ شغل اليوم",null).create();
         dialog.setOnShowListener(ignored->{
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -1324,9 +1325,9 @@ public class MainActivity extends Activity {
             if (module.equals("costing") && field.key.equals("flour_bags")) { e.setEnabled(false); e.setAlpha(0.75f); }
             e.setText(saved.optString(field.key,"")); inputs.put(field.key,e); box.addView(e,inputLp);
         }
-        new AlertDialog.Builder(this).setTitle(titleFor(module)+" — "+day).setView(sc)
+        new LocalizedAlertDialogBuilder(this).setTitle(titleFor(module)+" — "+day).setView(sc)
             .setNegativeButton("إلغاء",null).setNeutralButton("مسح خانات هذا القسم",(d,w)->{
-                new AlertDialog.Builder(this).setMessage("هل تريد مسح بيانات هذا القسم لهذا التاريخ؟").setNegativeButton("لا",null)
+                new LocalizedAlertDialogBuilder(this).setMessage("هل تريد مسح بيانات هذا القسم لهذا التاريخ؟").setNegativeButton("لا",null)
                     .setPositiveButton("نعم، امسح القسم",(dd,ww)->{
                         if ((module.equals("stock") || module.equals("cuts")) && store.hasFutureStockAfter(day)) {
                             toast("لا يمكن تعديل أو مسح مخزون/شغل يوم سابق بعد تسجيل أرصدة لأيام لاحقة؛ راجع الأيام اللاحقة يدويًا قبل التصحيح.");
@@ -1634,7 +1635,7 @@ public class MainActivity extends Activity {
                 "\n(-) إجمالي تكلفة التشغيل: "+fmt(cost)+" جنيه"+
                 "\n\nهامش الربح الحقيقي: "+fmt(margin)+" جنيه"+
                 "\n\nتشمل تكلفة التشغيل المواد المستهلكة وأجور العمال والمنصرفات المسجلة. لا تُكرر أي مادة في المنصرفات.";
-            new AlertDialog.Builder(this).setTitle("حساب التشغيل وهامش الربح — "+day).setMessage(message)
+            new LocalizedAlertDialogBuilder(this).setTitle("حساب التشغيل وهامش الربح — "+day).setMessage(message)
                 .setNegativeButton("إغلاق",null)
                 .setNeutralButton("تعديل بيانات التكلفة",(d,w)->openModule("costing"))
                 .setPositiveButton("مشاركة التقرير",(d,w)->shareReport(message)).show();
@@ -1681,7 +1682,7 @@ public class MainActivity extends Activity {
                 "\nالنتيجة: "+status+
                 (bad>0?"\n\n⚠ توجد "+bad+" سطور غير مكتملة أو غير رقمية. راجع صيغة السطور.":"")+
                 (val("cuts","loaves_per_1000")<=0?"\n⚠ أدخل عدد العيش المقابل لـ 1,000 جنيه في القطعيات.":"");
-            AlertDialog dialog=new AlertDialog.Builder(this).setTitle("🧮 المحاسب والحساب — "+day).setMessage(message)
+            AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("🧮 المحاسب والحساب — "+day).setMessage(message)
                 .setNegativeButton("الرئيسية",(d,w)->buildHome()).setNeutralButton("مشاركة التقرير",(d,w)->shareReport(message))
                 .setPositiveButton("حفظ التقرير", null).create();
             dialog.setOnShowListener(v -> {
@@ -1730,7 +1731,7 @@ public class MainActivity extends Activity {
 
     private void backupRestoreMenu() {
         String[] actions={"تصدير نسخة المخبز المشفرة","تصدير نسخة المصنع المشفرة","استعادة نسخة"};
-        new AlertDialog.Builder(this).setTitle("نسخ احتياطي مستقل")
+        new LocalizedAlertDialogBuilder(this).setTitle("نسخ احتياطي مستقل")
             .setMessage("كل نسخة تخص نظاماً واحداً فقط. استعادة نسخة المخبز لا تغير المصنع، واستعادة نسخة المصنع لا تغير المخبز.")
             .setItems(actions,(dialog,which)->{
                 if(which==0)startBackupExport("bakery");
@@ -1759,7 +1760,7 @@ public class MainActivity extends Activity {
         EditText confirmation=null;
         if(confirmPassword){confirmation=new EditText(this);confirmation.setSingleLine(true);confirmation.setHint("تأكيد كلمة المرور");confirmation.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);box.addView(confirmation);}
         final EditText confirmField=confirmation;
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(confirmPassword?"تشفير النسخة الاحتياطية":"فتح النسخة الاحتياطية")
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle(confirmPassword?"تشفير النسخة الاحتياطية":"فتح النسخة الاحتياطية")
             .setView(box).setNegativeButton("إلغاء",null).setPositiveButton(confirmPassword?"تشفير وحفظ":"فك التشفير والاستعادة",null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String first=password.getText().toString();
@@ -1818,7 +1819,7 @@ public class MainActivity extends Activity {
                     finally {java.util.Arrays.fill(password,'\0');}
                 });
             } else {
-                new AlertDialog.Builder(this).setTitle("نسخة قديمة غير مشفرة")
+                new LocalizedAlertDialogBuilder(this).setTitle("نسخة قديمة غير مشفرة")
                     .setMessage("هذا الملف لا يحمل تشفير النسخ الجديد. هل تريد استيراده؟ بعد الاستعادة أنشئ نسخة جديدة مشفرة.")
                     .setNegativeButton("إلغاء",null).setPositiveButton("متابعة الاستيراد",(d,w)->{
                         try {importBackupPayload(bytes);}catch(Exception ex){toast("تعذر استيراد النسخة القديمة: "+ex.getMessage());}
@@ -1859,7 +1860,7 @@ public class MainActivity extends Activity {
         }
         final JSONArray legacyRecords=records;
         final JSONObject legacyPartySnapshot=partySnapshot,legacyFactorySnapshot=factorySnapshot,legacyBakeryProfile= bakeryProfileSnapshot;
-        new AlertDialog.Builder(this).setTitle("اختيار نظام الاستعادة")
+        new LocalizedAlertDialogBuilder(this).setTitle("اختيار نظام الاستعادة")
             .setMessage("هذه نسخة قديمة أو لا تحدد النظام. اختر نظاماً واحداً فقط. لن تتغير بيانات النظام الآخر.")
             .setNegativeButton("إلغاء",null)
             .setNeutralButton("المصنع",(d,w)->{try{restoreBackupSystem("factory",legacyRecords,legacyPartySnapshot,legacyFactorySnapshot,legacyBakeryProfile);}catch(Exception ex){toast("تعذرت استعادة المصنع: "+ex.getMessage());}})
@@ -1943,7 +1944,7 @@ public class MainActivity extends Activity {
     }
 
     private void showUpdateDialog() {
-        new AlertDialog.Builder(this)
+        new LocalizedAlertDialogBuilder(this)
             .setTitle("⬆️ تحديث المحاسب الميزان للمخابز")
             .setMessage("الإصدار المثبت: " + BuildConfig.VERSION_NAME +
                 "\nافتح صفحة الإصدار لمراجعة أحدث نسخة وتنزيلها. عند التحديث، لا تحذف التطبيق الحالي؛ نزّل ملف APK وثبّته فوق النسخة الموجودة للمحافظة على بياناتك. إذا رفض الهاتف التحديث، لا تحذف النسخة الحالية قبل أخذ نسخة احتياطية.")
@@ -1967,7 +1968,7 @@ public class MainActivity extends Activity {
         guideView.getSettings().setAllowFileAccess(true);
         guideView.getSettings().setAllowContentAccess(false);
         guideView.loadUrl("file:///android_asset/bakery-guide.html");
-        AlertDialog dialog=new AlertDialog.Builder(this)
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this)
             .setTitle("📘 الدليل الإرشادي الشامل — "+BuildConfig.VERSION_NAME)
             .setView(guideView)
             .setNegativeButton("الرئيسية",(d,w)->buildHome())
@@ -2002,7 +2003,7 @@ public class MainActivity extends Activity {
             "س: هل النسخة معتمدة للبيع التجاري؟\nج: هذه نسخة مراجعة حتى تكتمل الاختبارات العملية على الهاتف، بما فيها المخزون والتسوية والنسخ الاحتياطي والاستعادة.";
         ScrollView sc=new ScrollView(this);
         TextView body=text(faq,15); body.setPadding(16,12,16,12); body.setTextIsSelectable(true); sc.addView(body);
-        new AlertDialog.Builder(this).setTitle("❓ الأسئلة الشائعة").setView(sc).setNegativeButton("الرئيسية",(d,w)->buildHome()).setPositiveButton("إغلاق",null)
+        new LocalizedAlertDialogBuilder(this).setTitle("❓ الأسئلة الشائعة").setView(sc).setNegativeButton("الرئيسية",(d,w)->buildHome()).setPositiveButton("إغلاق",null)
             .setNeutralButton("فتح الدليل",(d,w)->showGuide()).show();
     }
 
@@ -2084,7 +2085,7 @@ public class MainActivity extends Activity {
             .appendQueryParameter("appVersion", BuildConfig.VERSION_NAME)
             .appendQueryParameter("amount", amount)
             .build();
-        new AlertDialog.Builder(this)
+        new LocalizedAlertDialogBuilder(this)
             .setTitle("طلب ترخيص — موافقة المالك إلزامية")
             .setMessage("ستفتح بوابة طلب الترخيص لتسجيل اسم العميل ورقم التواصل ومرجع التحويل. بعد إرسال الطلب، أرسل إشعار واتساب إلى المالك. لن يصدر أي ترخيص إلا بعد مراجعة وصول المبلغ وموافقة المالك.")
             .setNegativeButton("إلغاء", null)
@@ -2159,7 +2160,7 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/"+SUPPORT+"?text="+Uri.encode(message)))); }
         catch(Exception e) { toast("تعذر فتح واتساب. الرقم: +249 121 851 285"); }
     }
-    private void toast(String s) { Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
+    private void toast(String s) { Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show(); }
 
     private class Store extends SQLiteOpenHelper {
         Store(){super(MainActivity.this,"almizan_bakery_250.db",SecureDatabase.passphrase(MainActivity.this,"almizan_bakery_250.db"),null,7,0,null,null,false);}
