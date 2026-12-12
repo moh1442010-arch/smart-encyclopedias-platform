@@ -1950,7 +1950,7 @@ public class MainActivity extends Activity {
             .setNegativeButton("إلغاء", null)
             .setPositiveButton("فتح صفحة التحديث", (dialog, which) -> {
                 try {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/moh1442010-arch/smart-encyclopedias-platform/releases"));
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://moh1442010-arch.github.io/smart-encyclopedias-platform/store/bakery.html"));
                     startActivity(intent);
                 } catch (Exception ex) {
                     toast("تعذر فتح صفحة التحديث. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
