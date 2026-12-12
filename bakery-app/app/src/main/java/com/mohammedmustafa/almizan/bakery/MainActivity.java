@@ -97,6 +97,7 @@ public class MainActivity extends LocalizedActivity {
     };
     private LinearLayout root, content;
     private String day;
+    private String activeScreenTitle = "";
     private TextView dateLabel, statusLabel, flourMetric, workMetric, productionMetric, marginMetric;
 
     private static class Field {
@@ -125,6 +126,16 @@ public class MainActivity extends LocalizedActivity {
             paywallLocked = true;
             showPaywall();
         }
+    }
+
+    @Override public void onBackPressed() {
+        if (pinAuthenticated && activeScreenTitle != null
+                && !activeScreenTitle.startsWith("🥖 المحاسب الميزان للمخابز")
+                && LicenseAccessGate.isAccessAllowed(this)) {
+            buildHome();
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
@@ -535,14 +546,21 @@ public class MainActivity extends LocalizedActivity {
     }
 
     private void addHomeNavigation(LinearLayout parent) {
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
         Button home = button("⌂ العودة إلى الرئيسية");
         home.setOnClickListener(v -> buildHome());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 0, 0, 10);
-        parent.addView(home, 0, lp);
+        Button print = button("🖨️ إرسال إلى الطابعة");
+        print.setOnClickListener(v -> printView(parent, "الشاشة الحالية"));
+        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        actionLp.setMargins(3, 0, 3, 10);
+        actions.addView(home, actionLp);
+        actions.addView(print, new LinearLayout.LayoutParams(0, -2, 1f));
+        parent.addView(actions, 0, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void base(String title) {
+        activeScreenTitle = title;
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -617,22 +635,25 @@ public class MainActivity extends LocalizedActivity {
     private void printDailyWork(){
         JSONObject data=store.get(day,"cuts");
         StringBuilder report=new StringBuilder();
-        report.append("التاريخ: ").append(day).append("\\n");
-        report.append("اسم المنشأة: ").append(businessName()).append("\\n");
-        report.append("شغل اليوم\\n");
-        if(data!=null){java.util.Iterator<String> keys=data.keys();while(keys.hasNext()){String k=keys.next();report.append(k).append(": ").append(data.optString(k,"")).append("\\n");}}
-        else report.append("لا توجد بيانات مسجلة لشغل اليوم.\\n");
+        report.append("التاريخ: ").append(day).append("\n");
+        report.append("اسم المنشأة: ").append(businessName()).append("\n");
+        report.append("شغل اليوم\n");
+        if(data!=null){java.util.Iterator<String> keys=data.keys();while(keys.hasNext()){String k=keys.next();report.append(k).append(": ").append(data.optString(k,"")).append("\n");}}
+        else report.append("لا توجد بيانات مسجلة لشغل اليوم.\n");
         printText("شغل اليوم - "+businessName(),report.toString());
     }
     private void printText(String jobName,String text){try{PrinterService.print(this,businessName(),jobName,text);}catch(Exception ex){toast("تعذر فتح الطباعة: "+ex.getMessage());}}
     private void printVisibleScreen(String screenTitle){
-        StringBuilder out=new StringBuilder("المنشأة: ").append(businessName()).append("\\nالشاشة: ").append(screenTitle).append("\\nالتاريخ: ").append(day).append("\\n\\n");
-        appendPrintable(content,out);
+        printView(content, screenTitle);
+    }
+    private void printView(View view, String screenTitle){
+        StringBuilder out=new StringBuilder("المنشأة: ").append(businessName()).append("\nالشاشة: ").append(screenTitle).append("\nالتاريخ: ").append(day).append("\n\n");
+        if(view!=null)appendPrintable(view,out);
         if(out.length()<80){toast("لا توجد بيانات ظاهرة للطباعة.");return;}
         printText(screenTitle+" - "+businessName(),out.toString());
     }
     private void appendPrintable(View view,StringBuilder out){
-        if(view instanceof EditText){String value=((EditText)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\\n");return;}
+        if(view instanceof EditText){String value=((EditText)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\n");return;}
         if(view instanceof TextView){String value=((TextView)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\\n");}
         if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)appendPrintable(group.getChildAt(i),out);}
     }
