@@ -3,8 +3,10 @@ package com.mohammedmustafa.almizan.bakery;
 import net.zetetic.database.sqlcipher.SQLiteDatabase;
 
 /**
- * Additive enterprise schema for the bakery database.
- * Existing 2.8.0 records and inventory tables are never dropped or rewritten here.
+ * Additive accounting schema installed independently inside each business database.
+ * Bakery and factory call ensure() against different encrypted SQLite files; no rows,
+ * balances, periods, customers, suppliers or journals are shared between those files.
+ * Existing records and inventory tables are never dropped or rewritten here.
  * UI workflows and posting services must be added before these tables are presented as complete features.
  */
 final class EnterpriseSchema {
