@@ -546,6 +546,7 @@ public class MainActivity extends LocalizedActivity {
     }
 
     private void addHomeNavigation(LinearLayout parent) {
+        activeScreenTitle = "legacy";
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         Button home = button("⌂ العودة إلى الرئيسية");
