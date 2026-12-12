@@ -59,7 +59,7 @@ public final class UiText {
             "إضافة وارد مخزني\tAdd Stock Receipt\nحفظ فاتورة المورد وتحديث المخزون\tSave Supplier Invoice and Update Stock\nسداد مديونية مورد\tPay Supplier Balance\nحفظ سداد المورد\tSave Supplier Payment\nتسجيل استهلاك خامة خلال اليوم\tRecord Daily Material Usage\nكمية الاستهلاك اليومي\tDaily Usage Quantity\nتسجيل الاستهلاك وخصمه من رصيد المخزن\tRecord Usage and Deduct from Stock\n" +
             "الرئيسية\tHome\nالإصدار المثبت\tInstalled Version\nالتاريخ\tDate\nالمنشأة\tBusiness\nالمخبز\tBakery\nالمورد المختار\tSelected Supplier\nالعميل المختار\tSelected Customer\n";
         for (String line : entries.split("\\n")) {
-            int tab = line.indexOf('\\t');
+            int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));
         }
     }
