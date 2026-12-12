@@ -117,6 +117,16 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
+    // Re-check entitlement at the start of every user interaction, not only on a timer.
+    @Override public void onUserInteraction() {
+        super.onUserInteraction();
+        if (pinAuthenticated && !LicenseAccessGate.isAccessAllowed(this)) {
+            pinAuthenticated = false;
+            paywallLocked = true;
+            showPaywall();
+        }
+    }
+
     @Override protected void onDestroy() {
         entitlementHandler.removeCallbacks(entitlementWatchdog);
         if (store != null) { store.close(); store = null; }
