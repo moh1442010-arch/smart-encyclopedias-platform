@@ -87,7 +87,7 @@ document.getElementById("requestForm").addEventListener("submit",async event=>{
  }
  const submit=form.querySelector('button[type="submit"]');submit.disabled=true;submit.textContent="جارٍ تسجيل الطلب…";
  try{
-  const response=await fetch("https://al-mizan-bakery-licensing.moh1442010.workers.dev/api/orders",{
+  const response=await fetch("https://al-mizan-bakery-licensing.mohammedmustafa.workers.dev/api/orders",{
    method:"POST",headers:{"content-type":"application/json"},
    body:JSON.stringify({customerName:customer,contact,deviceId:device,plan,receiptReference:receipt,appVersion:version})
   });
