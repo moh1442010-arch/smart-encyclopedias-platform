@@ -117,6 +117,15 @@ jobs:
           grep -Fq 'باسطة' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
           grep -Fq 'بلح شام' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
           grep -Fq 'FactoryMath.saleTotal(q,p)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
+          grep -Fq 'BakeryMath.totalOperatingCost(materialsCost,labourCost,shopExpenses)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
+          grep -Fq 'if(!enforceEntitlement())return;r.run();' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
+          grep -Fq 'if(!enforceEntitlement())return;r.run();' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
+          grep -Fq 'onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
+          grep -Fq 'onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
+          grep -Fq 'onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PartyDirectoryActivity.java
+          grep -Fq 'if (pinAuthenticated && !LicenseAccessGate.isAccessAllowed(this))' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
+          grep -Fq 'root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
+          grep -Fq 'body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
           grep -Fq 'daily_usage' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryBackup.java
           grep -Fq 'FactoryLedgerActivity' bakery-app/app/src/main/AndroidManifest.xml
           grep -Fq 'private void returns()' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
