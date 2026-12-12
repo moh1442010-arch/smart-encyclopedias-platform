@@ -190,8 +190,11 @@ jobs:
             echo "Checked arithmetic must remain compatible with Android API 23."
             exit 1
           fi
-          grep -Fq 'root.optInt("schema_version")<6 && "work_order_stages".equals(TABLES[i])' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryBackup.java
-          echo "Factory modules, schema v9 backup compatibility and Android API 23 declarations verified."
+          grep -Fq 'FactoryBackup.export(context,database)' bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/FactoryBackupRestoreTest.java
+          grep -Fq 'FactoryBackup.restore(context,snapshot,database)' bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/FactoryBackupRestoreTest.java
+          grep -Fq 'factory_backup_test_' bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/FactoryBackupRestoreTest.java
+          grep -Fq 'bakeryAndFactoryLedgersRemainInSeparateEncryptedDatabases' bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/EnterpriseSchemaMigrationTest.java
+          echo "Factory modules, isolated backup tests, separate business ledgers and Android API 23 declarations verified."
 
       - name: Validate bilingual UI coverage
         run: |
