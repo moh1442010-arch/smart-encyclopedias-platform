@@ -594,17 +594,17 @@ public class MainActivity extends LocalizedActivity {
         addLanguageButton(head);
         head.setElevation(5f);
         root.addView(head);
+        LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.setPadding(8,4,8,4);
         if (!title.startsWith("🥖 المحاسب الميزان للمخابز")) {
-            LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.setPadding(8,4,8,4);
             Button home = button("⌂ الرئيسية");
             home.setTextColor(Color.WHITE);home.setBackground(rounded(Color.rgb(35,68,96),10));
             home.setOnClickListener(v -> buildHome());
             actions.addView(home,new LinearLayout.LayoutParams(0,-2,1f));
-            Button print=button("🖨️ طباعة الشاشة");
-            print.setOnClickListener(v->printVisibleScreen(title));
-            actions.addView(print,new LinearLayout.LayoutParams(0,-2,1f));
-            root.addView(actions);
         }
+        Button print=button("🖨️ إرسال إلى الطابعة");
+        print.setOnClickListener(v->printVisibleScreen(title));
+        actions.addView(print,new LinearLayout.LayoutParams(0,-2,1f));
+        root.addView(actions);
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
