@@ -72,9 +72,11 @@ final class GeneralLedger {
 
     static Result post(SQLiteDatabase db, Entry entry) {
         validateEntry(entry);
-        if (db.inTransaction()) throw new IllegalStateException("يجب ترحيل القيد داخل معاملة مستقلة لمنع اعتماد جزء من القيد");
-        boolean ownTransaction=true;
-        db.beginTransaction();
+        // Join the caller's business transaction when one exists. This lets the source
+        // document, inventory/cash updates, journal lines, idempotency key and audit row
+        // commit or roll back as one SQLite transaction.
+        boolean ownTransaction=!db.inTransaction();
+        if (ownTransaction) db.beginTransaction();
         try {
             String prior=findIdempotentResult(db,entry.idempotencyKey);
             if (prior!=null) {
