@@ -14,7 +14,7 @@ import android.widget.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-public class FactoryLedgerActivity extends Activity {
+public class FactoryLedgerActivity extends LocalizedActivity {
     private SQLiteDatabase db;
     private LinearLayout body;
     private final android.os.Handler entitlementHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -51,6 +51,7 @@ public class FactoryLedgerActivity extends Activity {
     private void frame(String title){
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setPadding(12,10,12,12);root.setBackgroundColor(Color.rgb(246,248,251));
         TextView h=label(getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز")+"\\nدفتر المصنع — "+title,20);h.setTextColor(Color.rgb(11,31,58));h.setGravity(Gravity.CENTER);root.addView(h);
+        addLanguageButton(root);
         root.addView(button("العودة إلى مصنع الخبائز والحلويات",()->finish()));
         root.addView(button("⌂ الرئيسية",()->{Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);finish();}));
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("🖨️ طباعة الشاشة الحالية",()->printVisibleScreen(title)));setContentView(root);
@@ -71,7 +72,7 @@ public class FactoryLedgerActivity extends Activity {
     private EditText field(String hint,boolean decimal){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setInputType(decimal?android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL:android.text.InputType.TYPE_CLASS_TEXT);body.addView(e);return e;}
     private long qty(EditText e){try{return LocalizedNumberParser.parseScaled(e.getText().toString(),3);}catch(Exception x){return 0;}}
     private long amount(EditText e){try{return LocalizedNumberParser.parseWhole(e.getText().toString());}catch(Exception x){return 0;}}
-    private void say(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private void say(String s){Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show();}
     private void home(){frame("العمليات المتقدمة");body.addView(label("عمليات مستقلة تحفظ في قاعدة بيانات المصنع نفسها، وتعمل دون اتصال بالإنترنت.",14));body.addView(button("مرتجعات المبيعات",()->returns()));body.addView(button("الأعمال تحت التشغيل WIP",()->wip()));body.addView(button("دفتر القيود وعكس القيد",()->journals()));}
     private void rows(String sql){Cursor c=null;try{c=db.rawQuery(sql,null);while(c.moveToNext())body.addView(label(c.getString(0),13));}finally{if(c!=null)c.close();}}
     private void returns(){
