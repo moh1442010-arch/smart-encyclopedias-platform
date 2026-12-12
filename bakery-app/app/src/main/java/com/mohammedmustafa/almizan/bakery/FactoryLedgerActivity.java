@@ -69,8 +69,8 @@ public class FactoryLedgerActivity extends Activity {
     private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.rgb(30,40,50));t.setPadding(5,9,5,9);return t;}
     private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setOnClickListener(v->{if(!enforceEntitlement())return;r.run();});return b;}
     private EditText field(String hint,boolean decimal){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setInputType(decimal?android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL:android.text.InputType.TYPE_CLASS_TEXT);body.addView(e);return e;}
-    private long qty(EditText e){try{return new java.math.BigDecimal(e.getText().toString().trim()).movePointRight(3).longValueExact();}catch(Exception x){return 0;}}
-    private long amount(EditText e){try{return new java.math.BigDecimal(e.getText().toString().trim()).longValueExact();}catch(Exception x){return 0;}}
+    private long qty(EditText e){try{return LocalizedNumberParser.parseScaled(e.getText().toString(),3);}catch(Exception x){return 0;}}
+    private long amount(EditText e){try{return LocalizedNumberParser.parseWhole(e.getText().toString());}catch(Exception x){return 0;}}
     private void say(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private void home(){frame("العمليات المتقدمة");body.addView(label("عمليات مستقلة تحفظ في قاعدة بيانات المصنع نفسها، وتعمل دون اتصال بالإنترنت.",14));body.addView(button("مرتجعات المبيعات",()->returns()));body.addView(button("الأعمال تحت التشغيل WIP",()->wip()));body.addView(button("دفتر القيود وعكس القيد",()->journals()));}
     private void rows(String sql){Cursor c=null;try{c=db.rawQuery(sql,null);while(c.moveToNext())body.addView(label(c.getString(0),13));}finally{if(c!=null)c.close();}}
