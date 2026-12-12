@@ -218,7 +218,8 @@ public final class UiText {
         java.util.Collections.sort(list, (a,b) -> Integer.compare(b.getKey().length(), a.getKey().length()));
         return list;
     }
-\n    private UiText() {}
+
+    private UiText() {}
     public static boolean isEnglish(Context c) {
         return "en".equals(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LANGUAGE, "ar"));
     }
