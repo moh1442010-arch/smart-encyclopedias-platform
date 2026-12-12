@@ -47,6 +47,7 @@ public class PartyDirectoryActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();if(db!=null&&!enforceEntitlement())return;entitlementHandler.removeCallbacks(entitlementWatchdog);entitlementHandler.post(entitlementWatchdog);}
     @Override protected void onPause(){entitlementHandler.removeCallbacks(entitlementWatchdog);super.onPause();}
+    @Override public void onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}
     @Override protected void onDestroy(){entitlementHandler.removeCallbacks(entitlementWatchdog);if(helper!=null)helper.close();super.onDestroy();}
 
     private void render(){
