@@ -1596,12 +1596,17 @@ public class MainActivity extends Activity {
         return total;
     }
 
+    private long totalOperatingCost() {
+        return BakeryMath.totalOperatingCost(costingTotal(),wages(),expenseTotal());
+    }
+
     private void showCosting() {
         try {
             Totals dist=distribution();
             long windowCash=val("window","cash"), windowDebt=val("window","debt");
             long windowBank=exactSubtract(bankTotal(),dist.bank);
-            long total=salesRevenue(), cost=costingTotal();
+            long total=salesRevenue(), materialsCost=costingTotal(), labourCost=wages(), shopExpenses=expenseTotal();
+            long cost=BakeryMath.totalOperatingCost(materialsCost,labourCost,shopExpenses);
             long margin=BakeryMath.salesLessOperatingCost(total,cost);
             String message="تقرير هامش الربح الحقيقي — "+day+
                 "\n\nتحصيل الشباك"+
@@ -1613,14 +1618,17 @@ public class MainActivity extends Activity {
                 "\nبنكك: "+fmt(dist.bank)+" جنيه"+
                 "\nالديون: "+fmt(dist.debt)+" جنيه"+
                 "\n\nإجمالي البيع والتحصيل: "+fmt(total)+" جنيه"+
-                "\n(-) تكلفة تشغيل اليوم المستهلكة: "+fmt(cost)+" جنيه"+
+                "\n(-) المواد المستهلكة: "+fmt(materialsCost)+" جنيه"+
+                "\n(-) أجور العمال: "+fmt(labourCost)+" جنيه"+
+                "\n(-) منصرفات التشغيل: "+fmt(shopExpenses)+" جنيه"+
+                "\n(-) إجمالي تكلفة التشغيل: "+fmt(cost)+" جنيه"+
                 "\n\nهامش الربح الحقيقي: "+fmt(margin)+" جنيه"+
-                "\n\nتشمل تكلفة التشغيل الدقيق والخميرة والزيت والأكياس والملح والحطب والغاز والجاز بحسب الكميات المستهلكة وأسعار الوحدات. لا تُكرر أي مادة في المنصرفات.";
+                "\n\nتشمل تكلفة التشغيل المواد المستهلكة وأجور العمال والمنصرفات المسجلة. لا تُكرر أي مادة في المنصرفات.";
             new AlertDialog.Builder(this).setTitle("حساب التشغيل وهامش الربح — "+day).setMessage(message)
                 .setNegativeButton("إغلاق",null)
                 .setNeutralButton("تعديل بيانات التكلفة",(d,w)->openModule("costing"))
                 .setPositiveButton("مشاركة التقرير",(d,w)->shareReport(message)).show();
-        } catch(Exception ex) { toast("تعذر حساب هامش الربح. راجع التحصيل وكميات وأسعار مواد التشغيل."); }
+        } catch(Exception ex) { toast("تعذر حساب هامش الربح. راجع التحصيل وكميات وأسعار مواد التشغيل وأجور العمال والمنصرفات."); }
     }
 
     private long cashTotal() { Totals d=distribution(); return exactAdd(val("window","cash"),d.cash); }
@@ -1655,8 +1663,9 @@ public class MainActivity extends Activity {
                 "\nيومية العمال المحسوبة من السطور: "+fmt(wages())+" جنيه"+
                 "\nمنصرفات المحل: "+fmt(expenseTotal())+" جنيه"+
                 "\nقيمة التالف: "+fmt(spoilageValue())+" جنيه"+
-                "\nتكلفة التشغيل التقديرية (للمقارنة فقط): "+fmt(costingTotal())+" جنيه"+
-                "\nهامش الربح الحقيقي (التحصيل ناقص تكلفة التشغيل): "+fmt(BakeryMath.salesLessOperatingCost(salesRevenue(),costingTotal()))+" جنيه"+
+                "\nتكلفة المواد المستهلكة: "+fmt(costingTotal())+" جنيه"+
+                "\nإجمالي تكلفة التشغيل (مواد + أجور + منصرفات): "+fmt(totalOperatingCost())+" جنيه"+
+                "\nهامش الربح الحقيقي (التحصيل ناقص كل تكلفة التشغيل): "+fmt(BakeryMath.salesLessOperatingCost(salesRevenue(),totalOperatingCost()))+" جنيه"+
                 "\n\nإجمالي البنود المسجلة: "+fmt(actual)+" جنيه"+
                 "\nفرق التسوية (المطلوب صفر): "+fmt(difference)+" جنيه"+
                 "\nالنتيجة: "+status+
