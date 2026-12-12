@@ -14,10 +14,8 @@ import static org.junit.Assert.*;
 public class FactoryBackupRestoreTest {
     @Test public void restoresFactoryDataAndIdentityWithoutChangingBakeryIdentity() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String database="almizan_factory_1.db";
-        context.deleteDatabase(database);
-        context.deleteDatabase(database+"-wal");
-        context.deleteDatabase(database+"-shm");
+        String database="factory_backup_test_"+System.currentTimeMillis()+".db";
+        // Never delete or overwrite the user's live almizan_factory_1.db during tests.
         android.content.SharedPreferences factory=context.getSharedPreferences("factory_profile",Context.MODE_PRIVATE);
         android.content.SharedPreferences bakery=context.getSharedPreferences("bakery_profile",Context.MODE_PRIVATE);
         factory.edit().putString("business_name","مصنع الاختبار").commit();
@@ -31,7 +29,7 @@ public class FactoryBackupRestoreTest {
             db.execSQL("INSERT INTO factory_customers(name,phone,iban) VALUES('Factory Test Customer','249900000010','SD00000000000000000001')");
         } finally { db.close(); }
 
-        JSONObject snapshot=FactoryBackup.export(context);
+        JSONObject snapshot=FactoryBackup.export(context,database);
         FactoryBackup.validate(snapshot);
         assertEquals("مصنع الاختبار",snapshot.getJSONObject("profile").getString("business_name"));
 
@@ -42,7 +40,7 @@ public class FactoryBackupRestoreTest {
         } finally { db.close(); }
         factory.edit().putString("business_name","اسم معدل بعد النسخة").commit();
 
-        FactoryBackup.restore(context,snapshot);
+        FactoryBackup.restore(context,snapshot,database);
         db=SecureDatabase.open(context,database);
         try {
             Cursor material=db.rawQuery("SELECT qty,value FROM materials WHERE name='backup-test-material'",null);
