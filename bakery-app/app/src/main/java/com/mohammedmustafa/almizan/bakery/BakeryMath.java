@@ -96,6 +96,13 @@ public final class BakeryMath {
         return netMargin(productionValue,spoilageValue,wages,expenses,operatingCost,0L);
     }
 
+    /** Total bakery operating cost: consumed materials + labour + recorded shop expenses. */
+    public static long totalOperatingCost(long consumedMaterials,long labour,long expenses) {
+        if(consumedMaterials<0 || labour<0 || expenses<0)
+            throw new IllegalArgumentException("Negative operating cost");
+        return sum(consumedMaterials,labour,expenses);
+    }
+
     /** Estimated margin before any additional costs not included in the supplied cost list. */
     public static long grossMargin(long productionValue,long operatingCost) {
         if(productionValue<0 || operatingCost<0) throw new IllegalArgumentException("Negative amount");
