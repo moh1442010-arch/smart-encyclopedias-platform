@@ -52,7 +52,7 @@ public class PartyDirectoryActivity extends LocalizedActivity {
 
     private void render(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(12,10,12,12);root.setBackgroundColor(0xFFF6F8FB);
-        TextView title=new TextView(this);title.setText(getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز")+"\\nسجل العملاء والموردين والحسابات البنكية");title.setTextSize(20);title.setTextColor(NAVY);title.setGravity(Gravity.CENTER);root.addView(title);
+        TextView title=new TextView(this);title.setText(getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز")+"\nسجل العملاء والموردين والحسابات البنكية");title.setTextSize(20);title.setTextColor(NAVY);title.setGravity(Gravity.CENTER);root.addView(title);
         addLanguageButton(root);
         Button home=button("⌂ الرئيسية");home.setOnClickListener(v->{Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);finish();});root.addView(home);
         Button back=button("↩ رجوع إلى الشاشة السابقة");back.setOnClickListener(v->finish());root.addView(back);
@@ -135,13 +135,13 @@ public class PartyDirectoryActivity extends LocalizedActivity {
 
     private void printDirectory(){
         String business=getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز");
-        StringBuilder out=new StringBuilder("المنشأة: ").append(business).append("\\nسجل العملاء والموردين والحسابات البنكية\\nالتاريخ: ").append(today()).append("\\n\\n");
+        StringBuilder out=new StringBuilder("المنشأة: ").append(business).append("\nسجل العملاء والموردين والحسابات البنكية\nالتاريخ: ").append(today()).append("\n\n");
         appendPrintable(body,out);
         try{PrinterService.print(this,business,"سجل العملاء والموردين",out.toString());}catch(Exception e){toast("تعذر فتح الطباعة: "+e.getMessage());}
     }
     private void appendPrintable(View view,StringBuilder out){
-        if(view instanceof EditText){String value=((EditText)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\\n");return;}
-        if(view instanceof TextView){String value=((TextView)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\\n");}
+        if(view instanceof EditText){String value=((EditText)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\n");return;}
+        if(view instanceof TextView){String value=((TextView)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\n");}
         if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)appendPrintable(group.getChildAt(i),out);}
     }
     private void refreshLists(){render();}
