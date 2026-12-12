@@ -58,13 +58,167 @@ public final class UiText {
             "اسم المصنع\tFactory Name\nاسم الخامة الجديدة\tNew Material Name\nالوحدة الجديدة\tNew Unit\nالرصيد الافتتاحي\tOpening Balance\nتكلفة الوحدة بالجنيه السوداني\tUnit Cost (SDG)\nإضافة خامة مع الرصيد الافتتاحي والتكلفة\tAdd Material with Opening Balance and Cost\n" +
             "إضافة وارد مخزني\tAdd Stock Receipt\nحفظ فاتورة المورد وتحديث المخزون\tSave Supplier Invoice and Update Stock\nسداد مديونية مورد\tPay Supplier Balance\nحفظ سداد المورد\tSave Supplier Payment\nتسجيل استهلاك خامة خلال اليوم\tRecord Daily Material Usage\nكمية الاستهلاك اليومي\tDaily Usage Quantity\nتسجيل الاستهلاك وخصمه من رصيد المخزن\tRecord Usage and Deduct from Stock\n" +
             "الرئيسية\tHome\nالإصدار المثبت\tInstalled Version\nالتاريخ\tDate\nالمنشأة\tBusiness\nالمخبز\tBakery\nالمورد المختار\tSelected Supplier\nالعميل المختار\tSelected Customer\n";
+
+        entries +=
+            "التجربة المجانية مفعّلة\tFree trial active\n" +
+            "انتهت التجربة المجانية. يلزم تفعيل باقة للوصول إلى الدفاتر. بياناتك المحلية لا تُحذف.\tYour free trial has ended. Activate a plan to access the ledgers. Your local data remains saved.\n" +
+            "بعد إكمال 7 أيام ستظهر شاشة الاشتراك، وتبقى بياناتك محفوظة دون حذف.\tAfter the 7-day trial, the subscription screen appears. Your data remains saved.\n" +
+            "انتهت التجربة أو لا يوجد ترخيص ساري. بياناتك محفوظة؛ يرجى التفعيل للمتابعة.\tThe trial ended or no valid licence exists. Your data is saved. Activate to continue.\n" +
+            "التجربة المجانية: \tFree trial: \n يوم متبقٍ — البيانات محفوظة محليًا\t days remaining — data saved locally\n" +
+            "تعذر فتح الصفحة الرئيسية بعد تسجيل الدخول.\tCould not open the home screen after sign-in.\n" +
+            "⚠️ تعذر فتح التطبيق\t⚠️ Could not open the app\n" +
+            "تم تسجيل الخطأ بدل إغلاق التطبيق فجأة. لم تُحذف بيانات الدفاتر. أرسل التقرير للدعم لتحديد السبب بدقة.\tThe error was logged instead of closing the app. Ledger data was not deleted. Send the report to support for diagnosis.\n" +
+            "إرسال تقرير الخطأ عبر واتساب\tSend Error Report via WhatsApp\n" +
+            "إعادة محاولة فتح الصفحة الرئيسية\tRetry Opening Home\n" +
+            "ابدأ إعداد منشأتك. أدخل اسم المخبز أو المصنع كما سيظهر في الشاشات والفواتير والتقارير، ثم اختر عملة الدفاتر الأساسية وأنشئ كلمة المرور.\tSet up your business. Enter the bakery or factory name, choose the ledger base currency, and create a password.\n" +
+            "كلمة المرور غير صحيحة\tIncorrect password\n" +
+            "كلمتا المرور غير متطابقتين\tPasswords do not match\n" +
+            "أدخل 6 أرقام على الأقل\tEnter at least 6 digits\n" +
+            "تم إنشاء كلمة المرور. احفظها في مكان آمن.\tPassword created. Keep it in a safe place.\n" +
+            "انسخ رمز التفعيل كاملًا كما وصلك من إدارة الميزان، من أول حرف إلى آخر حرف. \tCopy the complete activation code exactly as received from Al-Mizan administration. \n" +
+            "الصق رمز التفعيل كاملًا هنا\tPaste the full activation code here\n" +
+            "لصق الرمز من الحافظة\tPaste Code from Clipboard\n" +
+            "الحافظة لا تحتوي على رمز نصي.\tThe clipboard does not contain text.\n" +
+            "تعذر التحقق من الترخيص على هذا الجهاز. تواصل مع الدعم دون حذف بياناتك.\tCould not verify the licence on this device. Contact support without deleting your data.\n" +
+            "تم تفعيل الاشتراك والتحقق من الرمز. سجّل الدخول للمتابعة.\tSubscription activated and code verified. Sign in to continue.\n" +
+            "سيظهر الاسم في رأس الشاشات والمطبوعات.\tThis name appears in screen headers and printouts.\n" +
+            "التجربة المجانية مفعّلة — متبقٍ \tFree trial active — \n" +
+            "📊 ملخص المخبز لهذا اليوم\t📊 Bakery Summary for Today\n" +
+            "📦 رصيد الدقيق\t📦 Flour Balance\n" +
+            "المتبقي بعد خصم شغل اليوم\tRemaining after today's production\n" +
+            "خصم آلي من الرصيد\tAutomatic stock deduction\n" +
+            "قيمة الإنتاج\tProduction Value\n" +
+            "فتح القسم  ←\tOpen Section →\n" +
+            "تعذر تجهيز المخزون للتحرير؛ لم تُمسح أي بيانات.\tCould not prepare inventory for editing. No data was deleted.\n" +
+            "＋ إضافة مادة للمخزون\t＋ Add Inventory Item\n" +
+            "المعدات (اختياري)\tEquipment (Optional)\n" +
+            "ملاحظات المخزن\tInventory Notes\n" +
+            "حفظ جدول المخزون\tSave Inventory Table\n" +
+            "حُفظ جدول المواد ومعدلات الاستهلاك. سيُخصم الاستخدام عند حفظ شغل اليوم.\tMaterials and usage rates saved. Usage will be deducted when daily production is saved.\n" +
+            "لم يُحفظ المخزون: \tInventory not saved: \n" +
+            "＋ إضافة عامل\t＋ Add Worker\n" +
+            "ملاحظات يومية العمال\tWorker Daily Notes\n" +
+            "حفظ الجدول\tSave Table\n" +
+            "تم حفظ جدول العمال المسطّر.\tWorker table saved.\n" +
+            "لم يُحفظ جدول العمال: \tWorker table not saved: \n" +
+            "＋ إضافة تحويل بنكك\t＋ Add Bankak Transfer\n" +
+            "إجمالي بنكك: 0\tBankak Total: 0\n" +
+            "راجع مبالغ بنكك\tReview Bankak Amounts\n" +
+            "تم حفظ تحويلات الشباك.\tCounter transfers saved.\n" +
+            "تعذر الحفظ: \tCould not save: \n" +
+            "كل عميل في صف مستقل. أدخل النقدي وبنكك ورقم العملية والديون وفرق السعر. العملاء الثابتون محفوظون للاستخدام المتكرر.\tEnter each customer on a separate row with cash, Bankak, reference, credit and price difference. Saved customers can be reused.\n" +
+            "إدارة العملاء الأساسيين\tManage Customers\n" +
+            "＋ إضافة عميل\t＋ Add Customer\n" +
+            "تم حفظ بيانات التوزيع.\tDistribution data saved.\n" +
+            "تعذر حفظ التوزيع: \tCould not save distribution: \n" +
+            "شغل اليوم — أدخل عدد جوالات الشغل، وعدد الأرغفة التي تساوي 1,000 جنيه. سجّل كل قطعية في صف مستقل؛ الإجمالي وقيمة الإنتاج يُحسبان تلقائيًا ويُحفظان مع التاريخ.\tDaily production: enter flour sacks used and loaves per SDG 1,000. Enter each batch separately; totals and production value are calculated and saved by date.\n" +
+            "عدد شغل اليوم (جوال دقيق)\tToday's Production (Flour Sacks)\n" +
+            "إجمالي الرغيف المنتج: 0 رغيف\tTotal Loaves Produced: 0\n" +
+            "إجمالي الرغيف المنتج من جميع القطعيات: \tTotal Loaves from All Batches: \n" +
+            "＋ إضافة قطعية\t＋ Add Production Batch\n" +
+            "ملاحظات شغل اليوم\tDaily Production Notes\n" +
+            "🖨️ طباعة البيانات\t🖨️ Print Data\n" +
+            "حفظ شغل اليوم\tSave Daily Production\n" +
+            "تم حفظ شغل اليوم والقطعيات وتحديث المخزون والتكلفة. إجمالي الإنتاج \tDaily production and batches saved; inventory and cost updated. Total production: \n" +
+            "تعذر حفظ بيانات شغل اليوم: \tCould not save daily production: \n" +
+            "مسح خانات هذا القسم\tClear This Section\n" +
+            "هل تريد مسح بيانات هذا القسم لهذا التاريخ؟\tDo you want to clear this section for this date?\n" +
+            "نعم، امسح القسم\tYes, Clear Section\n" +
+            "تم مسح القسم المحدد لهذا التاريخ فقط\tOnly the selected section for this date was cleared.\n" +
+            "حفظ بيانات القسم\tSave Section Data\n" +
+            "حُفظ جدول المخزون. راجع الكميات وأسعار الوحدات.\tInventory table saved. Review quantities and unit prices.\n" +
+            "حُفظ شغل اليوم. تم تحديث رصيد الدقيق والتكلفة تلقائيًا.\tDaily production saved. Flour balance and cost were updated automatically.\n" +
+            "حساب التشغيل وهامش الربح — \tOperating Cost and Profit Margin — \n" +
+            "تعذر حساب هامش الربح. راجع التحصيل وكميات وأسعار مواد التشغيل وأجور العمال والمنصرفات.\tCould not calculate profit. Review collections, material quantities and prices, labour and expenses.\n" +
+            "🧮 المحاسب والحساب — \t🧮 Accounts and Reconciliation — \n" +
+            "لا يمكن اعتماد التسوية قبل اكتمال البيانات وتطابق الطرفين.\tReconciliation cannot be approved until all data is complete and both sides match.\n" +
+            "تم حفظ ملخص التسوية المتوازنة لهذا التاريخ\tBalanced reconciliation summary saved for this date.\n" +
+            "تعذر إتمام الحساب بسبب رقم كبير جدًا أو بيانات غير صحيحة. راجع المدخلات.\tCould not complete calculation because a value is too large or invalid. Review the inputs.\n" +
+            "راجع البيانات\tReview Data\n" +
+            "كل نسخة تخص نظاماً واحداً فقط. استعادة نسخة المخبز لا تغير المصنع، واستعادة نسخة المصنع لا تغير المخبز.\tEach backup belongs to one system only. Restoring a bakery backup does not change the factory, and vice versa.\n" +
+            "تعذر فتح اختيار مكان حفظ النسخة\tCould not open backup save location.\n" +
+            "تعذر فتح اختيار ملف النسخة الاحتياطية\tCould not open backup file picker.\n" +
+            "كلمة مرور النسخة\tBackup Password\n" +
+            "تم إنشاء نسخة مشفرة مستقلة لـ\tEncrypted backup created for\n" +
+            "تعذر إنشاء النسخة المشفرة: \tCould not create encrypted backup: \n" +
+            "نسخة قديمة غير مشفرة\tLegacy Unencrypted Backup\n" +
+            "متابعة الاستيراد\tContinue Import\n" +
+            "تعذر استيراد النسخة القديمة: \tCould not import legacy backup: \n" +
+            "اختيار نظام الاستعادة\tChoose System to Restore\n" +
+            "هذه نسخة قديمة أو لا تحدد النظام. اختر نظاماً واحداً فقط. لن تتغير بيانات النظام الآخر.\tThis backup is old or does not identify its system. Choose one system only. The other system's data will not change.\n" +
+            "المصنع\tFactory\n" +
+            "تعذرت استعادة المصنع: \tCould not restore factory: \n" +
+            "تعذرت استعادة المخبز: \tCould not restore bakery: \n" +
+            "اكتملت استعادة بيانات المخبز فقط: \tBakery data restored only: \n" +
+            "اكتملت استعادة بيانات المصنع فقط. لم تتغير بيانات المخبز.\tFactory data restored only. Bakery data was not changed.\n" +
+            "⬆️ تحديث المحاسب الميزان للمخابز\t⬆️ Update Al-Mizan Bakery\n" +
+            "الإصدار المثبت: \tInstalled Version: \n" +
+            "تعذر فتح صفحة التحديث. تحقق من اتصال الإنترنت ثم أعد المحاولة.\tCould not open update page. Check your internet connection and try again.\n" +
+            "📘 الدليل الإرشادي الشامل — \t📘 Complete User Guide — \n" +
+            "فتح الدليل\tOpen Guide\n" +
+            "الاشتراك الشهري — 55,000 جنيه سوداني\tMonthly Subscription — SDG 55,000\n" +
+            "الاشتراك السنوي — 550,000 جنيه سوداني\tAnnual Subscription — SDG 550,000\n" +
+            "شراء مرة واحدة — 1,050,000 جنيه سوداني\tOne-time Purchase — SDG 1,050,000\n" +
+            "معرّف هذا الجهاز لربط الاشتراك به:\tDevice ID for Subscription Binding:\n" +
+            "📋 نسخ معرّف الجهاز لإرساله للدعم\t📋 Copy Device ID for Support\n" +
+            "🔑 أدخل رمز التفعيل بعد موافقة الدعم\t🔑 Enter Activation Code after Support Approval\n" +
+            "الدفع المحلي عبر بنكك — رقم الحساب: 1882224\tLocal Payment via Bankak — Account: 1882224\n" +
+            "نسخ رقم حساب بنكك\tCopy Bankak Account\n" +
+            "التحويل المصرفي الدولي — IBAN: SD8504018822240001\tInternational Bank Transfer — IBAN: SD8504018822240001\n" +
+            "نسخ رقم IBAN\tCopy IBAN\n" +
+            "متابعة إلى طلب الترخيص\tContinue to Licence Request\n" +
+            "تعذر فتح بوابة الترخيص. تحقق من اتصال الإنترنت.\tCould not open the licensing portal. Check your internet connection.\n" +
+            "تعذر فتح واتساب. الرقم: +249 121 851 285\tCould not open WhatsApp. Number: +249 121 851 285\n" +
+            "مخزن المواد الخام ومستلزمات المصنع\tRaw Materials and Factory Supplies\n" +
+            "ملخص أرصدة المخزن للعرض والمراجعة فقط. لإدخال البيانات استخدم حقول الوارد وإضافة الخامة أسفل الجدول. كل خانة إدخال مستقلة وقابلة للكتابة.\tInventory balances are shown for review. Use the receipt fields and Add Material form below to enter data. Each field is editable.\n" +
+            "إضافة وارد مخزني — اكتب الكمية وسعر الوحدة في الحقول أدناه\tAdd Stock Receipt — Enter quantity and unit price below\n" +
+            "بحث واختيار المورد\tFind Supplier\n" +
+            "سعر الوحدة SDG\tUnit Price (SDG)\n" +
+            "حفظ فاتورة المورد وتحديث المخزون\tSave Supplier Invoice and Update Inventory\n" +
+            "اختر مورداً مسجلاً وأدخل الصنف والكمية والسعر والسداد\tSelect a registered supplier and enter item, quantity, price and payment.\n" +
+            "تم حفظ فاتورة المورد\tSupplier invoice saved.\n" +
+            "تم تحديث المخزون. هل تريد طباعة الفاتورة؟\tInventory updated. Would you like to print the invoice?\n" +
+            "سداد مديونية مورد\tPay Supplier Balance\n" +
+            "حفظ سداد المورد\tSave Supplier Payment\n" +
+            "تسجيل استهلاك خامة خلال اليوم\tRecord Daily Material Usage\n" +
+            "كمية الاستهلاك اليومي\tDaily Usage Quantity\n" +
+            "تسجيل الاستهلاك وخصمه من رصيد المخزن\tRecord Usage and Deduct from Inventory\n" +
+            "اسم الخامة الجديدة\tNew Material Name\n" +
+            "الوحدة: كجم، جرام، لتر، مل، قطعة، طبق، كيس، جوال، صندوق أو وحدة أخرى\tUnit: kg, g, litre, ml, piece, tray, bag, sack, box or other\n" +
+            "الرصيد الافتتاحي — اكتب الكمية\tOpening Balance — Enter Quantity\n" +
+            "تكلفة الوحدة بالجنيه السوداني\tUnit Cost (SDG)\n" +
+            "إضافة خامة مع الرصيد الافتتاحي والتكلفة\tAdd Material with Opening Balance and Cost\n" +
+            "المنتجات الأساسية: باسطة، فطائر، خبائز، حلويات، بلح شام. يمكنك إضافة منتجات أخرى. الكمية المعروضة هي الرصيد الفعلي الناتج من الإنتاج.\tCore products include basbousa, pastries, baked goods, sweets and balah el-sham. Add more products. Displayed quantity is actual finished stock.\n" +
+            "التصنيف: حلويات، خبائز، باسطة، فطائر...\tCategory: sweets, baked goods, basbousa, pastries...\n" +
+            "وحدة بيع المنتج: قطعة، كجم، طبق، صينية، علبة، صندوق...\tSales unit: piece, kg, tray, pan, box...\n" +
+            "أنشئ المنتج أولاً ثم أضف مكوناته. كمية المكون هي الكمية اللازمة لإنتاج دفعة واحدة.\tCreate the product first, then add its ingredients. Ingredient quantity is the amount required for one batch.\n" +
+            "ترحيل الإنتاج النهائي ينفذ داخل معاملة واحدة، ويمنع خصم المواد أكثر من مرة عند إعادة المحاولة.\tFinal production posting runs in one transaction and prevents duplicate material deductions on retry.\n" +
+            "الكمية يجب أن تكون أكبر من صفر\tQuantity must be greater than zero\n" +
+            "تم ترحيل الإنتاج وخصم المواد وإضافة المنتج للمخزون\tProduction posted, materials deducted and finished goods added to stock.\n" +
+            "تسجيل البيع وترحيل الحسابات\tRecord Sale and Post Accounts\n" +
+            "تم حفظ فاتورة البيع\tSales invoice saved.\n" +
+            "تحصيل مديونية سابقة\tCollect Previous Receivable\n" +
+            "تم التحصيل وتخفيض مديونية العميل\tCollection recorded and customer balance reduced.\n" +
+            "بند المصروف: إيجار، كهرباء، وقود، صيانة، أجور...\tExpense item: rent, electricity, fuel, maintenance, labour...\n" +
+            "التالف من المنتج النهائي يخصم من مخزون المنتج ويسجل خسارة مرة واحدة.\tFinished goods waste is deducted from product stock and recorded once as a loss.\n" +
+            "تقارير المصنع من ملخص محاسبي موحد. المبيعات تشمل النقد وبنكك والآجل في المخبز والتوزيع. التحصيل النقدي منفصل عن الإيراد.\tFactory reports use a consolidated accounting summary. Sales include cash, Bankak and credit. Cash collection is distinct from revenue.\n" +
+            "هذه تقارير تشغيلية وليست حتى الآن ميزان مراجعة شاملاً أو قوائم مالية معيارية مكتملة. يجب استكمال ربط كل مصادر المخبز والتوزيع بالمركز المحاسبي قبل اعتماد تقارير المنشأة الموحدة.\tThese are operational reports, not yet a complete trial balance or standard financial statements. All bakery and distribution sources must be linked to the central ledger before consolidated statements are approved.\n" +
+            "عمليات مستقلة تحفظ في قاعدة بيانات المصنع نفسها، وتعمل دون اتصال بالإنترنت.\tIndependent operations stored in the factory database and available offline.\n" +
+            "أدخل رقم فاتورة البيع. يعيد النظام المخزون بتكلفة البضاعة الأصلية، ويحسب قيمة الرد التراكمية لمنع أخطاء التقريب. المبلغ المتبقي يخفض مديونية العميل.\tEnter the sales invoice number. Stock is restored at original cost; cumulative refunds prevent rounding errors. The remaining amount reduces customer debt.\n" +
+            "يحوّل أمر التشغيل الخامات المصروفة إلى أعمال تحت التشغيل. يمكنك إكمال الإنتاج على مراحل؛ كل مرحلة تضيف الكمية والأجور والتكاليف وتحول تكلفتها إلى مخزون الإنتاج التام، ويظل رصيد الأمر المتبقي تحت التشغيل.\tA work order transfers issued materials to WIP. Complete production in stages; each stage adds output, labour and costs, then transfers its cost to finished goods. The remaining balance stays in WIP.\n" +
+            "القيد المتوازن يتكون من طرف مدين وطرف دائن بالقيمة نفسها. يسمح بعكس القيود اليدوية فقط. قيود المرتجعات وWIP مرتبطة بمستندات مخزنية ولا تعكس من هذه الشاشة حتى لا تختلف الأرصدة.\tA balanced journal has equal debit and credit totals. Only manual entries can be reversed here. Returns and WIP entries are linked to inventory documents and must be reversed through their source documents.\n";
         for (String line : entries.split("\\n")) {
             int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));
         }
     }
 
-    private UiText() {}
+    private static java.util.List<Map.Entry<String,String>> orderedEntries() {
+        java.util.ArrayList<Map.Entry<String,String>> list = new java.util.ArrayList<>(WORDS.entrySet());
+        java.util.Collections.sort(list, (a,b) -> Integer.compare(b.getKey().length(), a.getKey().length()));
+        return list;
+    }
+\n    private UiText() {}
     public static boolean isEnglish(Context c) {
         return "en".equals(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LANGUAGE, "ar"));
     }
@@ -80,7 +234,7 @@ public final class UiText {
         String exact = WORDS.get(value);
         if (exact != null) return exact;
         String result = value;
-        for (Map.Entry<String,String> entry : WORDS.entrySet()) {
+        for (Map.Entry<String,String> entry : orderedEntries()) {
             if (entry.getKey().length() > 2 && result.contains(entry.getKey()))
                 result = result.replace(entry.getKey(), entry.getValue());
         }
@@ -135,7 +289,7 @@ public final class UiText {
             if (entry.getKey().length() > 2 && result.contains(entry.getValue()))
                 result = result.replace(entry.getValue(), entry.getKey());
         }
-        for (Map.Entry<String,String> entry : WORDS.entrySet()) if (entry.getValue().equals(result)) return entry.getKey();
+        for (Map.Entry<String,String> entry : orderedEntries()) if (entry.getValue().equals(result)) return entry.getKey();
         return result;
     }
 }
