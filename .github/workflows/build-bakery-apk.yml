@@ -193,6 +193,23 @@ jobs:
           grep -Fq 'root.optInt("schema_version")<6 && "work_order_stages".equals(TABLES[i])' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryBackup.java
           echo "Factory modules, schema v9 backup compatibility and Android API 23 declarations verified."
 
+      - name: Validate bilingual UI coverage
+        run: |
+          grep -Fq 'public class MainActivity extends LocalizedActivity' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
+          grep -Fq 'public class FactoryActivity extends LocalizedActivity' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
+          grep -Fq 'public class FactoryLedgerActivity extends LocalizedActivity' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
+          grep -Fq 'public class PartyDirectoryActivity extends LocalizedActivity' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PartyDirectoryActivity.java
+          grep -Fq 'addLanguageButton' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
+          grep -Fq 'addLanguageButton' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
+          grep -Fq 'addLanguageButton' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
+          grep -Fq 'addLanguageButton' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PartyDirectoryActivity.java
+          test -s bakery-app/app/src/main/res/values-en/strings.xml
+          test -s bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/UiTextLocalizationTest.java
+          grep -Fq 'new LocalizedAlertDialogBuilder(this)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
+          grep -Fq 'new LocalizedAlertDialogBuilder(this)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryActivity.java
+          grep -Fq 'new LocalizedAlertDialogBuilder(activity)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PartyDirectory.java
+          echo "Arabic/English screen, dialog and instrumentation coverage verified."
+
       - name: Run arithmetic unit tests
         working-directory: bakery-app
         run: gradle testDebugUnitTest
@@ -236,7 +253,7 @@ jobs:
           expected="159f40945e9afbba77bb58ffbbcc0c73bf247a6f4e630463b8c1fe5ec60b0279"
           test "$cert_sha" = "$expected" || { echo "::error::Signing certificate fingerprint mismatch; do not distribute this APK"; exit 1; }
           badging="$("$build_tools/aapt" dump badging release/AlMizan-Bakery-2.8.1-review.apk)"
-          echo "$badging" | grep -F "package: name='com.mohammedmustafa.almizan.bakery' versionCode='280001' versionName='2.8.1'"
+          echo "$badging" | grep -F "package: name='com.mohammedmustafa.almizan.bakery' versionCode='280002' versionName='2.8.1'"
           echo "$badging" | grep -F "application-label:'المحاسب الميزان للمخابز'"
           sha256sum release/AlMizan-Bakery-2.8.1-review.apk > release/SHA256SUMS.txt
           rm -f release/AlMizan-Bakery-2.8.1-aligned.apk signing/release.jks
