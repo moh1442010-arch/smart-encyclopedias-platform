@@ -1,4 +1,5 @@
 name: Build Al-Mizan Bakery 2.8.0 Review APK
+# Rebuild signed 2.8.0 review APK after the license portal correction.
 
 on:
   workflow_dispatch:
