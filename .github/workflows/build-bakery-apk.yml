@@ -184,10 +184,10 @@ jobs:
           grep -Fq '7L * 24L * 60L * 60L * 1000L' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
           grep -Fq '27. التجربة المجانية والاشتراك' bakery-app/app/src/main/assets/bakery-guide.html
           grep -Fq '28. حالة حماية قاعدة البيانات' bakery-app/app/src/main/assets/bakery-guide.html
-          grep -Fq 'minSdk 28' bakery-app/app/build.gradle
+          grep -Fq 'minSdk 29' bakery-app/app/build.gradle
           grep -Fq 'targetSdk 35' bakery-app/app/build.gradle
           if grep -R -E 'Math\.(addExact|subtractExact|multiplyExact)\(' bakery-app/app/src/main/java; then
-            echo "Checked arithmetic must remain compatible with Android API 28."
+            echo "Checked arithmetic must remain compatible with Android API 29."
             exit 1
           fi
           grep -Fq 'FactoryBackup.export(context,database)' bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/FactoryBackupRestoreTest.java
@@ -203,7 +203,7 @@ jobs:
           grep -Fq '🖨️ طباعة الشاشة الحالية' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
           grep -Fq '⌂ الرئيسية' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PartyDirectoryActivity.java
           grep -Fq '🖨️ طباعة سجل العملاء والموردين والحسابات' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PartyDirectoryActivity.java
-          echo "Factory modules, isolated ledgers, home navigation, print actions and Android API 28 declarations verified."
+          echo "Factory modules, isolated ledgers, home navigation, print actions and Android API 29 declarations verified."
 
       - name: Validate bilingual UI coverage
         run: |
@@ -281,13 +281,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Smoke test signed APK on minimum Android API 28
-        # API 28 hosted emulator provisioning has intermittently failed before ADB creates a device.
+      - name: Smoke test signed APK on minimum Android API 29
+        # API 29 hosted emulator provisioning has intermittently failed before ADB creates a device.
         # This is a required release gate; emulator provisioning failures must fail the workflow.
         timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 28
+          api-level: 29
           target: default
           arch: x86_64
           profile: pixel_2
@@ -303,7 +303,7 @@ jobs:
 
       - name: Smoke test signed APK on modern Android API 35
         # The hosted API 35 emulator intermittently loses Android system services after boot
-        # (ADB Broken pipe) even though the signed APK builds and API 28 smoke test passes.
+        # (ADB Broken pipe) even though the signed APK builds and API 29 smoke test passes.
         # This is a required release gate; emulator provisioning failures must fail the workflow.
         timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
