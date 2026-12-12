@@ -38,6 +38,7 @@ public class FactoryLedgerActivity extends Activity {
     @Override public void onCreate(Bundle b){super.onCreate(b);if(!enforceEntitlement())return;db=SecureDatabase.open(this,"almizan_factory_1.db");schema();home();}
     @Override protected void onResume(){super.onResume();if(db!=null&&!enforceEntitlement())return;entitlementHandler.removeCallbacks(entitlementWatchdog);entitlementHandler.post(entitlementWatchdog);}
     @Override protected void onPause(){entitlementHandler.removeCallbacks(entitlementWatchdog);super.onPause();}
+    @Override public void onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}
     @Override protected void onDestroy(){entitlementHandler.removeCallbacks(entitlementWatchdog);if(db!=null&&db.isOpen())db.close();super.onDestroy();}
     private void schema(){
         db.execSQL("CREATE TABLE IF NOT EXISTS sales_returns(id INTEGER PRIMARY KEY,sale_id INTEGER NOT NULL,product_id INTEGER NOT NULL,qty INTEGER NOT NULL,refund_value INTEGER NOT NULL,refund_cash INTEGER NOT NULL,refund_bank INTEGER NOT NULL,credit_adjustment INTEGER NOT NULL,restored_cogs INTEGER NOT NULL,bank_ref TEXT,reason TEXT,date TEXT)");
@@ -66,7 +67,7 @@ public class FactoryLedgerActivity extends Activity {
         if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)appendPrintable(group.getChildAt(i),out);}
     }
     private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.rgb(30,40,50));t.setPadding(5,9,5,9);return t;}
-    private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setOnClickListener(v->r.run());return b;}
+    private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setOnClickListener(v->{if(!enforceEntitlement())return;r.run();});return b;}
     private EditText field(String hint,boolean decimal){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setInputType(decimal?android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL:android.text.InputType.TYPE_CLASS_TEXT);body.addView(e);return e;}
     private long qty(EditText e){try{return new java.math.BigDecimal(e.getText().toString().trim()).movePointRight(3).longValueExact();}catch(Exception x){return 0;}}
     private long amount(EditText e){try{return new java.math.BigDecimal(e.getText().toString().trim()).longValueExact();}catch(Exception x){return 0;}}
