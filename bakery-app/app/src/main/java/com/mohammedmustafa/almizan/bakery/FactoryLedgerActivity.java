@@ -60,7 +60,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
         String business=getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز");
         StringBuilder out=new StringBuilder("المنشأة: ").append(business).append("\nدفتر المصنع: ").append(title).append("\nالتاريخ: ").append(today()).append("\n\n");
         appendPrintable(body,out);if(out.length()<80){say("لا توجد بيانات ظاهرة للطباعة.");return;}
-        try{PrinterService.print(this,business,title+" - "+business,out.toString());}catch(Exception e){say("تعذر فتح الطباعة: "+e.getMessage());}
+        try{ThermalPrinterService.printWithOptions(this,business,title+" - "+business,out.toString());}catch(Exception e){say("تعذر فتح الطباعة: "+e.getMessage());}
     }
     private void appendPrintable(View view,StringBuilder out){
         if(view instanceof EditText){String value=((EditText)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\n");return;}
