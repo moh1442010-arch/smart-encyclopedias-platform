@@ -137,7 +137,7 @@ public class PartyDirectoryActivity extends LocalizedActivity {
         String business=getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز");
         StringBuilder out=new StringBuilder("المنشأة: ").append(business).append("\nسجل العملاء والموردين والحسابات البنكية\nالتاريخ: ").append(today()).append("\n\n");
         appendPrintable(body,out);
-        try{PrinterService.print(this,business,"سجل العملاء والموردين",out.toString());}catch(Exception e){toast("تعذر فتح الطباعة: "+e.getMessage());}
+        try{ThermalPrinterService.printWithOptions(this,business,"سجل العملاء والموردين",out.toString());}catch(Exception e){toast("تعذر فتح الطباعة: "+e.getMessage());}
     }
     private void appendPrintable(View view,StringBuilder out){
         if(view instanceof EditText){String value=((EditText)view).getText().toString().trim();if(!value.isEmpty())out.append(value).append("\n");return;}
