@@ -244,6 +244,22 @@ public final class UiText {
             "حساب \tAccount \n" +
             "لا يمكن تعطيل حساب المالك أو حساب الجلسة الحالية\tCannot disable the owner or the current session account\n" +
             "لا تملك صلاحية إدارة الموظفين أو تعذر فتح الدفاتر: \tYou do not have permission to manage employees or the ledgers could not be opened: \n";
+        entries +=
+            "اسم المستخدم يجب أن يكون 3 إلى 32 حرفًا إنجليزيًا أو رقمًا، ولا يجوز استخدام owner\tUsername must be 3–32 English letters, numbers, dots, underscores or hyphens; owner is reserved.\n" +
+            "أدخل اسم الموظف\tEnter employee name\n" +
+            "الدور الوظيفي غير مسموح\tThis employee role is not allowed\n" +
+            "أنشئ رقمًا سريًا من 6 إلى 32 رقمًا\tCreate a PIN containing 6–32 digits\n" +
+            "الرقم السري يجب أن يتكون من 6 إلى 32 رقمًا\tPIN must contain 6–32 digits\n" +
+            "تعذر إنشاء بيانات الرقم السري\tCould not create PIN credentials\n" +
+            "حساب الموظف غير موجود في سجل المخبز\tEmployee account was not found in the bakery ledger\n" +
+            "حساب الموظف معطل\tEmployee account is disabled\n" +
+            "جلسة الموظف غير صالحة\tEmployee session is invalid\n" +
+            "غير مصرح بتنفيذ العملية: \tNot authorized to perform this operation: \n" +
+            "يجب تسجيل الدخول قبل تنفيذ العملية\tSign in before performing this operation\n" +
+            "لا يوجد فرع نشط للجلسة\tNo active branch is assigned to this session\n" +
+            "لا يمكن تعطيل حساب المالك\tThe owner account cannot be disabled\n" +
+            "تعذر ربط كلمة مرور المالك بحساب الدفاتر\tCould not link the owner PIN to the ledger account\n" +
+            "بيانات اعتماد المالك غير صالحة\tOwner credentials are invalid\n";
         for (String line : entries.split("\\n")) {
             int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));
