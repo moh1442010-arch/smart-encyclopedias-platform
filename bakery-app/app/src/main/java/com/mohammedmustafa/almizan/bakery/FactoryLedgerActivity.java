@@ -35,7 +35,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     }
     private static final int GOLD=Color.rgb(212,175,55);
     private String today(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
-    @Override public void onCreate(Bundle b){super.onCreate(b);if(!enforceEntitlement())return;try{EnterpriseSession.requireUsername();}catch(SecurityException locked){finish();startActivity(new Intent(this,MainActivity.class));return;}db=SecureDatabase.open(this,"almizan_factory_1.db");EnterpriseSchema.ensure(db);EnterpriseUserService.ensureOwner(this,db);schema();home();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);if(!enforceEntitlement())return;try{String username=EnterpriseSession.requireUsername();db=SecureDatabase.open(this,"almizan_factory_1.db");EnterpriseSchema.ensure(db);EnterpriseUserService.ensureOwner(this,db);EnterpriseUserService.syncUserFromBakery(this,db,username);schema();home();}catch(Exception ex){android.util.Log.e("AlMizanFactoryLedger","Employee session initialization failed",ex);if(db!=null&&db.isOpen()){db.close();db=null;}Toast.makeText(this,"تعذر التحقق من حساب الموظف وصلاحيات المصنع: "+ex.getMessage(),Toast.LENGTH_LONG).show();finish();}}
     @Override protected void onResume(){super.onResume();if(db!=null&&!enforceEntitlement())return;entitlementHandler.removeCallbacks(entitlementWatchdog);entitlementHandler.post(entitlementWatchdog);}
     @Override protected void onPause(){entitlementHandler.removeCallbacks(entitlementWatchdog);super.onPause();}
     @Override public void onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}
