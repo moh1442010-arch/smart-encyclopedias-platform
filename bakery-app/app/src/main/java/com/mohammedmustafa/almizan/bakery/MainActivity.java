@@ -168,11 +168,12 @@ public class MainActivity extends LocalizedActivity {
         if (prefs.getString("pin_hash", null) == null || prefs.getString("pin_salt", null) == null) {
             showPinSetup();
         } else {
-            showPinLogin();
+            try { EnterpriseUserService.ensureOwner(this,store.getWritableDatabase()); showPinLogin(); }
+            catch(RuntimeException ex) { showStartupFailure(ex); }
         }
     }
 
-    private void continueAfterPinAccepted() {
+    private void continueAfterPinAccepted(String username) {
         pinAuthenticated = true;
         try {
             if (!LicenseAccessGate.isAccessAllowed(this)) {
@@ -182,7 +183,7 @@ public class MainActivity extends LocalizedActivity {
                 return;
             }
             EnterpriseUserService.ensureOwner(this,store.getWritableDatabase());
-            EnterpriseSession.start("owner","MAIN");
+            EnterpriseSession.start(username,"MAIN");
             buildHome();
         } catch (RuntimeException ex) {
             android.util.Log.e("AlMizanBakery", "Failed to open home after login", ex);
@@ -262,7 +263,7 @@ public class MainActivity extends LocalizedActivity {
                     .apply();
                 dialog.dismiss();
                 toast("تم إنشاء كلمة المرور. احفظها في مكان آمن.");
-                continueAfterPinAccepted();
+                continueAfterPinAccepted("owner");
             } catch (Exception ex) {
                 pin.setError("تعذر حفظ كلمة المرور. أعد المحاولة.");
             }
@@ -272,40 +273,39 @@ public class MainActivity extends LocalizedActivity {
     }
 
     private void showPinLogin() {
+        EditText username=new EditText(this);
+        username.setHint("اسم المستخدم — owner للمالك");
+        username.setSingleLine(true);
+        username.setText("owner");
         EditText pin = new EditText(this);
-        pin.setHint("أدخل كلمة المرور الرقمية");
+        pin.setHint("أدخل الرقم السري الخاص بحسابك");
         pin.setSingleLine(true);
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         LinearLayout box = new LinearLayout(this);
         box.setPadding(24, 8, 24, 4);
         box.setOrientation(LinearLayout.VERTICAL);
         box.addView(text("المنشأة: "+businessName(),17));
-        box.addView(text("افتح الدفاتر بكلمة المرور التي أنشأتها عند أول تشغيل.", 15));
+        box.addView(text("أدخل اسم المستخدم والرقم السري المخصص لك. لكل موظف حساب مستقل.", 15));
+        box.addView(username);
         box.addView(pin);
-        AlertDialog dialog = new LocalizedAlertDialogBuilder(this).setTitle("🔐 تسجيل الدخول")
+        AlertDialog dialog = new LocalizedAlertDialogBuilder(this).setTitle("🔐 تسجيل دخول الموظفين")
             .setView(box).setCancelable(false)
             .setPositiveButton("دخول", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String user=username.getText().toString().trim();
             String entered = normalizePin(pin.getText().toString());
+            if(user.isEmpty()){username.setError("أدخل اسم المستخدم");return;}
             if (entered.length() < 6 || !entered.matches("[0-9]+")) {
-                pin.setError("أدخل كلمة المرور المكوّنة من 6 أرقام على الأقل");
-                return;
+                pin.setError("أدخل رقمًا سريًا من 6 أرقام على الأقل");return;
             }
             try {
-                android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
-                byte[] salt = Base64.decode(prefs.getString("pin_salt", ""), Base64.NO_WRAP);
-                byte[] expected = Base64.decode(prefs.getString("pin_hash", ""), Base64.NO_WRAP);
-                byte[] actual = derivePinHash(entered, salt);
-                if (!MessageDigest.isEqual(expected, actual)) {
-                    pin.setText("");
-                    pin.setError("كلمة المرور غير صحيحة");
-                    return;
+                if(!EnterpriseUserService.authenticate(store.getReadableDatabase(),user,entered)) {
+                    pin.setText("");pin.setError("اسم المستخدم أو الرقم السري غير صحيح، أو الحساب معطل");return;
                 }
-                dialog.dismiss();
-                continueAfterPinAccepted();
-            } catch (Exception ex) {
-                pin.setError("تعذر التحقق. أعد المحاولة.");
-            }
+                ContentValues login=new ContentValues();login.put("last_login",System.currentTimeMillis());
+                store.getWritableDatabase().update("users",login,"username=?",new String[]{user});
+                dialog.dismiss();continueAfterPinAccepted(user);
+            } catch(Exception ex) {pin.setError("تعذر التحقق. أعد المحاولة.");}
         }));
         dialog.show();
         dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
@@ -721,6 +721,11 @@ public class MainActivity extends LocalizedActivity {
         }
         addBakeryHero();
         Button profile=button("🏷️ بيانات المنشأة: "+businessName());profile.setOnClickListener(v->editBusinessName());content.addView(profile);
+        if(PermissionService.hasPermission(store.getReadableDatabase(),EnterpriseSession.requireUsername(),"MAIN","USERS_MANAGE")) {
+            Button employees=button("👥 إدارة حسابات الموظفين والأدوار");
+            employees.setOnClickListener(v->startActivity(new Intent(MainActivity.this,EmployeeAccountsActivity.class)));
+            content.addView(employees);
+        }
         Button printer=button("🖨️ إعداد الطابعة والطباعة");printer.setOnClickListener(v->showPrinterSettings());content.addView(printer);
         Button printDaily=button("🖨️ طباعة شغل اليوم");printDaily.setOnClickListener(v->printDailyWork());content.addView(printDaily);
         LinearLayout dateRow = new LinearLayout(this); dateRow.setOrientation(LinearLayout.HORIZONTAL);
