@@ -285,9 +285,12 @@ jobs:
       - name: Smoke test signed APK on minimum Android API 29
         # API 29 hosted emulator provisioning has intermittently failed before ADB creates a device.
         # This is a required release gate; emulator provisioning failures must fail the workflow.
-        timeout-minutes: 15
+        timeout-minutes: 30
+        env:
+          ANDROID_I_WANT_MY_TCG: yes
         uses: reactivecircus/android-emulator-runner@v2
         with:
+          emulator-boot-timeout: 1200
           api-level: 29
           target: default
           arch: x86_64
@@ -306,9 +309,12 @@ jobs:
         # The hosted API 35 emulator intermittently loses Android system services after boot
         # (ADB Broken pipe) even though the signed APK builds and API 29 smoke test passes.
         # This is a required release gate; emulator provisioning failures must fail the workflow.
-        timeout-minutes: 15
+        timeout-minutes: 30
+        env:
+          ANDROID_I_WANT_MY_TCG: yes
         uses: reactivecircus/android-emulator-runner@v2
         with:
+          emulator-boot-timeout: 1200
           api-level: 35
           target: google_apis
           arch: x86_64
