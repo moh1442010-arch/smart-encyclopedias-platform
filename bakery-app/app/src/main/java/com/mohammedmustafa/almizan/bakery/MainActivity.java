@@ -83,6 +83,7 @@ public class MainActivity extends LocalizedActivity {
     private String pendingBackupExportSystem = "bakery";
     private Store store;
     private boolean pinAuthenticated = false;
+    private String pendingLoginUsername = "owner";
     private boolean paywallLocked = false;
     private final android.os.Handler entitlementHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable entitlementWatchdog = new Runnable() {
@@ -174,6 +175,7 @@ public class MainActivity extends LocalizedActivity {
     }
 
     private void continueAfterPinAccepted(String username) {
+        pendingLoginUsername = (username==null||username.trim().isEmpty())?"owner":username.trim();
         pinAuthenticated = true;
         try {
             if (!LicenseAccessGate.isAccessAllowed(this)) {
@@ -201,7 +203,7 @@ public class MainActivity extends LocalizedActivity {
         send.setOnClickListener(v -> openWhatsApp("تقرير تعطل المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + "\n" + report));
         content.addView(send);
         Button retry = button("إعادة محاولة فتح الصفحة الرئيسية");
-        retry.setOnClickListener(v -> continueAfterPinAccepted());
+        retry.setOnClickListener(v -> continueAfterPinAccepted(pendingLoginUsername));
         content.addView(retry);
     }
 
