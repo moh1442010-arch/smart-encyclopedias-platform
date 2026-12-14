@@ -44,5 +44,15 @@ final class EnterpriseUserService {
         } finally {
             if(ownTransaction)db.endTransaction();
         }
+
+        Cursor periods=db.rawQuery("SELECT COUNT(*) FROM financial_periods",null);
+        boolean initializePeriod;
+        try { periods.moveToFirst();initializePeriod=periods.getLong(0)==0; }
+        finally { periods.close(); }
+        if(initializePeriod) {
+            java.util.Calendar calendar=java.util.Calendar.getInstance();
+            int year=calendar.get(java.util.Calendar.YEAR);
+            FinancialPeriodService.openAuthorized(db,"FY-"+year,year+"-01-01",year+"-12-31","owner","MAIN");
+        }
     }
 }
