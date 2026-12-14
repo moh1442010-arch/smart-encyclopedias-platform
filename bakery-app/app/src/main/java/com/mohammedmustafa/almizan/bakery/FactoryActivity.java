@@ -75,7 +75,26 @@ public class FactoryActivity extends LocalizedActivity {
         root.addView(btn("⌂ العودة إلى مصنع الخبائز والحلويات والباسطة",()->home()));
         root.addView(btn("↩ العودة إلى قائمة المخبز الرئيسية",()->finish()));
         root.addView(btn("⌂ الرئيسية",()->{Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);finish();}));
-        ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);body=new LinearLayout(this);body.setOrientation(1);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);body.setPadding(4,8,4,16);sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.addView(btn("🖨️ طباعة الشاشة الحالية",()->printVisibleScreen(title)));setContentView(root);
+        ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);body=new LinearLayout(this);body.setOrientation(1);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);body.setPadding(4,8,4,16);sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(btn("🖨️ طباعة الشاشة الحالية",()->printVisibleScreen(title)));
+        root.addView(btn("📘 دليل استخدام المصنع والمخبز",()->{
+            android.webkit.WebView guide=new android.webkit.WebView(this);
+            guide.getSettings().setJavaScriptEnabled(false);
+            guide.getSettings().setAllowFileAccess(true);
+            guide.loadUrl("file:///android_asset/bakery-guide.html");
+            new LocalizedAlertDialogBuilder(this).setTitle("الدليل الإرشادي").setView(guide)
+                .setPositiveButton("إغلاق",null).setNegativeButton("الرئيسية", (d,w)->home()).show();
+        }));
+        root.addView(btn("🟢 الدعم الفني عبر واتساب",()->{
+            String message=android.net.Uri.encode("السلام عليكم، أحتاج دعماً فنياً لتطبيق المحاسب الميزان للمصنع "+BuildConfig.VERSION_NAME+".");
+            try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://wa.me/249121851285?text="+message)));}
+            catch(Exception e){Toast.makeText(this,"تعذر فتح واتساب. رقم الدعم +249121851285",Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(btn("🔐 الأسعار وطريقة الاشتراك",()->{
+            try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://moh1442010-arch.github.io/smart-encyclopedias-platform/store/bakery.html")));}
+            catch(Exception e){Toast.makeText(this,"تعذر فتح صفحة الأسعار",Toast.LENGTH_LONG).show();}
+        }));
+        setContentView(root);
     }
     private void home(){
         frame("الرئيسية");
