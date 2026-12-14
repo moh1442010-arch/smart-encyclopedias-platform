@@ -595,16 +595,34 @@ public class MainActivity extends LocalizedActivity {
         head.setElevation(5f);
         root.addView(head);
         LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.setPadding(8,4,8,4);
-        if (!title.startsWith("🥖 المحاسب الميزان للمخابز")) {
-            Button home = button("⌂ الرئيسية");
-            home.setTextColor(Color.WHITE);home.setBackground(rounded(Color.rgb(35,68,96),10));
-            home.setOnClickListener(v -> buildHome());
-            actions.addView(home,new LinearLayout.LayoutParams(0,-2,1f));
-        }
+        LinearLayout.LayoutParams actionButtonLp=new LinearLayout.LayoutParams(0,-2,1f);
+        actionButtonLp.setMargins(3,2,3,2);
+        Button home = button("⌂ الرئيسية");
+        home.setTextColor(Color.WHITE);home.setBackground(rounded(Color.rgb(35,68,96),10));
+        home.setOnClickListener(v -> buildHome());
+        actions.addView(home,new LinearLayout.LayoutParams(actionButtonLp));
         Button print=button("🖨️ إرسال إلى الطابعة");
         print.setOnClickListener(v->printVisibleScreen(title));
-        actions.addView(print,new LinearLayout.LayoutParams(0,-2,1f));
+        actions.addView(print,new LinearLayout.LayoutParams(actionButtonLp));
         root.addView(actions);
+
+        LinearLayout quickHelp=new LinearLayout(this);quickHelp.setOrientation(LinearLayout.HORIZONTAL);quickHelp.setPadding(8,2,8,2);
+        Button guideQuick=button("📘 الدليل");
+        guideQuick.setOnClickListener(v->showGuide());
+        quickHelp.addView(guideQuick,new LinearLayout.LayoutParams(actionButtonLp));
+        Button supportQuick=button("🟢 دعم واتساب");
+        supportQuick.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق المحاسب الميزان للمخابز "+BuildConfig.VERSION_NAME+"."));
+        quickHelp.addView(supportQuick,new LinearLayout.LayoutParams(actionButtonLp));
+        root.addView(quickHelp);
+
+        LinearLayout quickBusiness=new LinearLayout(this);quickBusiness.setOrientation(LinearLayout.HORIZONTAL);quickBusiness.setPadding(8,2,8,4);
+        Button plansQuick=button("🔐 الأسعار والاشتراك");
+        plansQuick.setOnClickListener(v->showPaywall());
+        quickBusiness.addView(plansQuick,new LinearLayout.LayoutParams(actionButtonLp));
+        Button calendarQuick=button("📅 الرزنامة");
+        calendarQuick.setOnClickListener(v->chooseDateForCurrentScreen());
+        quickBusiness.addView(calendarQuick,new LinearLayout.LayoutParams(actionButtonLp));
+        root.addView(quickBusiness);
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -615,6 +633,20 @@ public class MainActivity extends LocalizedActivity {
         setContentView(root);
     }
 
+
+    private void chooseDateForCurrentScreen() {
+        Calendar calendar=Calendar.getInstance();
+        try {
+            java.util.Date selected=new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(day);
+            if(selected!=null)calendar.setTime(selected);
+        } catch(Exception ignored) {}
+        new DatePickerDialog(this,(view,year,month,dayOfMonth)->{
+            day=String.format(Locale.US,"%04d-%02d-%02d",year,month+1,dayOfMonth);
+            if(dateLabel!=null)dateLabel.setText("📅 التاريخ: "+day);
+            if(statusLabel!=null)updateStatus();
+            toast("تم اختيار تاريخ العمل: "+day);
+        },calendar.get(Calendar.YEAR),calendar.get(Calendar.MONTH),calendar.get(Calendar.DAY_OF_MONTH)).show();
+    }
 
     private String businessName(){
         try{Cursor c=store.getReadableDatabase().rawQuery("SELECT business_name FROM company_settings WHERE id=1",null);try{if(c.moveToFirst()){String n=c.getString(0);if(n!=null&&!n.trim().isEmpty())return n.trim();}}finally{c.close();}}catch(Exception ignored){}
