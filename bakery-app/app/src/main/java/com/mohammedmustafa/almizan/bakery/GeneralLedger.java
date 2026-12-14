@@ -70,6 +70,83 @@ final class GeneralLedger {
         return post(db,entry);
     }
 
+
+    /**
+     * Reverses a posted journal without editing or deleting its original lines.
+     * The reversal is posted in an OPEN period on reversalDate.
+     */
+    static Result reverseAuthorized(SQLiteDatabase db,String originalReference,String reversalReference,
+                                    String reversalDate,String username) {
+        if(db==null||blank(originalReference)||blank(reversalReference)||blank(username))
+            throw new IllegalArgumentException("بيانات عكس القيد غير مكتملة");
+        boolean ownTransaction=!db.inTransaction();
+        if(ownTransaction)db.beginTransaction();
+        try {
+            long originalId;
+            String status;
+            Cursor originalHead=db.rawQuery(
+                "SELECT id,status FROM gl_journal_entries WHERE entry_ref=?",
+                new String[]{originalReference});
+            try {
+                if(!originalHead.moveToFirst())throw new IllegalArgumentException("القيد الأصلي غير موجود");
+                originalId=originalHead.getLong(0);
+                status=originalHead.getString(1);
+            } finally {originalHead.close();}
+
+            if("REVERSED".equals(status)) {
+                Cursor prior=db.rawQuery(
+                    "SELECT entry_ref,transaction_date FROM gl_journal_entries WHERE reversal_of=? AND status='POSTED'",
+                    new String[]{String.valueOf(originalId)});
+                try {
+                    if(prior.moveToFirst()) {
+                        if(reversalReference.equals(prior.getString(0))&&reversalDate.equals(prior.getString(1))) {
+                            if(ownTransaction)db.setTransactionSuccessful();
+                            return new Result(reversalReference,true);
+                        }
+                        throw new IllegalStateException("سبق عكس هذا القيد بمستند آخر");
+                    }
+                } finally {prior.close();}
+                throw new IllegalStateException("حالة القيد الأصلي غير متسقة؛ لا يمكن عكسه تلقائياً");
+            }
+            if(!"POSTED".equals(status))throw new IllegalStateException("لا يمكن عكس قيد غير مرحّل");
+
+            Entry original=loadPostedEntry(db,originalReference);
+            if(original==null||original.lines.size()<2)
+                throw new IllegalStateException("تعذر قراءة تفاصيل القيد الأصلي");
+            List<Line> reversedLines=new ArrayList<>();
+            for(Line line:original.lines) {
+                PermissionService.requirePermission(db,username,line.branchCode,"JOURNAL_REVERSE");
+                reversedLines.add(new Line(line.accountCode,line.branchCode,line.currencyCode,
+                    line.creditMinor,line.debitMinor,line.fxNumerator,line.fxDenominator));
+            }
+            Entry reversal=new Entry(reversalReference,"عكس القيد "+originalReference,reversalDate,
+                "GL_REVERSAL",String.valueOf(originalId),"gl-reversal:"+originalId,username,reversedLines);
+            Result result=postAuthorized(db,reversal,username);
+
+            ContentValues reversalLink=new ContentValues();
+            reversalLink.put("reversal_of",originalId);
+            int linked=db.update("gl_journal_entries",reversalLink,"entry_ref=? AND status='POSTED'",
+                new String[]{reversalReference});
+            if(linked!=1)throw new IllegalStateException("تعذر ربط قيد العكس بالقيد الأصلي");
+            ContentValues originalStatus=new ContentValues();
+            originalStatus.put("status","REVERSED");
+            int changed=db.update("gl_journal_entries",originalStatus,"id=? AND status='POSTED'",
+                new String[]{String.valueOf(originalId)});
+            if(changed!=1)throw new IllegalStateException("تغيرت حالة القيد الأصلي أثناء العكس؛ أُلغيت العملية");
+
+            ContentValues audit=new ContentValues();
+            audit.put("actor",username);audit.put("action","JOURNAL_REVERSED");
+            audit.put("entity_type","GL_JOURNAL");audit.put("entity_ref",originalReference);
+            audit.put("details","reversal_ref="+reversalReference);
+            audit.put("created_at",System.currentTimeMillis());
+            db.insertOrThrow("enterprise_audit_log",null,audit);
+            if(ownTransaction)db.setTransactionSuccessful();
+            return result;
+        } finally {
+            if(ownTransaction)db.endTransaction();
+        }
+    }
+
     static Result post(SQLiteDatabase db, Entry entry) {
         validateEntry(entry);
         // Join the caller's business transaction when one exists. This lets the source
