@@ -31,6 +31,11 @@ public class UiTextLocalizationTest {
         assertEquals("Sales Returns", UiText.translate(context, "مرتجعات المبيعات"));
         assertEquals("Journal Entries", UiText.translate(context, "دفتر القيود"));
         assertEquals("Save Customer", UiText.translate(context, "حفظ العميل"));
+        assertEquals("🔐 Employee Sign-in", UiText.translate(context, "🔐 تسجيل دخول الموظفين"));
+        assertEquals("👥 Employee Accounts and Roles", UiText.translate(context, "👥 إدارة حسابات الموظفين والأدوار"));
+        assertEquals("Username (English)", UiText.translate(context, "اسم الدخول بالإنجليزية"));
+        assertEquals("Save Employee and Role", UiText.translate(context, "حفظ الموظف والدور"));
+        assertEquals("🔄 Sign Out and Switch Employee", UiText.translate(context, "🔄 تسجيل الخروج وتبديل الموظف"));
     }
     @Test public void keepsArabicAsDefaultAndDoesNotTranslateUserEnteredText() {
         context.getSharedPreferences("almizan_ui_preferences", Context.MODE_PRIVATE)
