@@ -180,6 +180,8 @@ public class MainActivity extends LocalizedActivity {
                 showPaywall();
                 return;
             }
+            EnterpriseUserService.ensureOwner(this,store.getWritableDatabase());
+            EnterpriseSession.start("owner","MAIN");
             buildHome();
         } catch (RuntimeException ex) {
             android.util.Log.e("AlMizanBakery", "Failed to open home after login", ex);
@@ -2217,7 +2219,7 @@ public class MainActivity extends LocalizedActivity {
     private void toast(String s) { Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show(); }
 
     private class Store extends SQLiteOpenHelper {
-        Store(){super(MainActivity.this,"almizan_bakery_250.db",SecureDatabase.passphrase(MainActivity.this,"almizan_bakery_250.db"),null,7,0,null,null,false);}
+        Store(){super(MainActivity.this,"almizan_bakery_250.db",SecureDatabase.passphrase(MainActivity.this,"almizan_bakery_250.db"),null,8,0,null,null,false);}
         @Override public void onConfigure(SQLiteDatabase db) {
             super.onConfigure(db);
             db.execSQL("PRAGMA foreign_keys=ON");
