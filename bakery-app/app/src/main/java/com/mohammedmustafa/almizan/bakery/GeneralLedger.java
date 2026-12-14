@@ -77,7 +77,7 @@ final class GeneralLedger {
      */
     static Result reverseAuthorized(SQLiteDatabase db,String originalReference,String reversalReference,
                                     String reversalDate,String username) {
-        if(db==null||blank(originalReference)||blank(reversalReference)||blank(username))
+        if(db==null||blank(originalReference)||blank(reversalReference)||blank(reversalDate)||blank(username))
             throw new IllegalArgumentException("بيانات عكس القيد غير مكتملة");
         boolean ownTransaction=!db.inTransaction();
         if(ownTransaction)db.beginTransaction();
