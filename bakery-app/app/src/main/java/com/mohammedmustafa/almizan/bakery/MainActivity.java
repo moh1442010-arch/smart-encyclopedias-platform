@@ -664,12 +664,79 @@ public class MainActivity extends LocalizedActivity {
             .setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(d,w)->{String n=field.getText().toString().trim();if(n.length()<2){toast("أدخل اسماً صحيحاً");return;}getSharedPreferences("bakery_profile",MODE_PRIVATE).edit().putString("business_name",n).apply();ContentValues cv=new ContentValues();cv.put("business_name",n);store.getWritableDatabase().update("company_settings",cv,"id=1",null);buildHome();}).show();
     }
     private void showPrinterSettings(){
-        new LocalizedAlertDialogBuilder(this).setTitle("🖨️ الطابعة الثابتة")
-            .setMessage("تتم الطباعة عبر خدمة الطباعة في Android. اختر الطابعة مرة واحدة من نافذة الطباعة؛ يحتفظ Android بآخر وجهة طباعة استخدمتها. يمكنك اختيار طابعة Bluetooth أو Wi-Fi أو USB إذا كانت خدمتها مثبتة، أو اختيار حفظ PDF. الطباعة المحلية لا تحتاج إلى الإنترنت.")
+        new LocalizedAlertDialogBuilder(this).setTitle("🖨️ إعداد الطابعة")
+            .setMessage("يمكنك استخدام خدمة طباعة Android أو الطباعة الحرارية المباشرة لطابعات ESC/POS المتوافقة عبر Bluetooth أو USB أو الشبكة المحلية. اختر 58 أو 80 مم. الأجهزة ذات البروتوكولات المغلقة تحتاج إلى خدمة الشركة المصنعة.")
             .setNegativeButton("إغلاق",null)
-            .setPositiveButton("اختبار الطباعة",(d,w)->printText("اختبار الطابعة",businessName()+"\nاختبار اتصال الطباعة\n"+day))
+            .setPositiveButton("طباعة Android", (d,w)->printText("اختبار الطابعة",businessName()+"\\nاختبار اتصال الطباعة\\n"+day))
+            .setNeutralButton("طباعة حرارية مباشرة",(d,w)->showThermalPrinterMenu())
             .show();
     }
+
+    private void showThermalPrinterMenu(){
+        new LocalizedAlertDialogBuilder(this).setTitle("الطباعة الحرارية ESC/POS")
+            .setItems(new String[]{"Bluetooth — طابعة مقترنة","USB — طابعة موصولة","Wi-Fi / LAN — عنوان IP","اختيار عرض الورق"},(d,which)->{
+                if(which==0)chooseThermalWidth(()->chooseBluetoothPrinter());
+                else if(which==1)chooseThermalWidth(()->chooseUsbPrinter());
+                else if(which==2)chooseThermalWidth(()->enterNetworkPrinter());
+                else choosePaperWidth();
+            }).show();
+    }
+
+    private int thermalWidth(){return getSharedPreferences("printer_profile",MODE_PRIVATE).getInt("paper_width",80);}
+    private void chooseThermalWidth(Runnable next){new LocalizedAlertDialogBuilder(this).setTitle("عرض الورق")
+        .setSingleChoiceItems(new String[]{"58 مم","80 مم"},thermalWidth()==58?0:1,(d,w)->{
+            getSharedPreferences("printer_profile",MODE_PRIVATE).edit().putInt("paper_width",w==0?58:80).apply();d.dismiss();next.run();
+        }).setNegativeButton("إلغاء",null).show();}
+    private void choosePaperWidth(){chooseThermalWidth(()->toast("تم حفظ عرض الورق."));}
+
+    private void chooseBluetoothPrinter(){
+        if(android.os.Build.VERSION.SDK_INT>=31&&checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT},7201);return;
+        }
+        try{
+            java.util.List<android.bluetooth.BluetoothDevice> devices=ThermalPrinterService.pairedBluetooth(this);
+            if(devices.isEmpty()){toast("لا توجد طابعات Bluetooth مقترنة. اقترن بالطابعة من إعدادات الهاتف أولاً.");return;}
+            String[] names=new String[devices.size()];
+            for(int i=0;i<devices.size();i++){android.bluetooth.BluetoothDevice device=devices.get(i);String name=device.getName();names[i]=(name==null?"Bluetooth printer":name)+" — "+device.getAddress();}
+            new LocalizedAlertDialogBuilder(this).setTitle("اختر الطابعة المقترنة").setItems(names,(d,which)->sendThermalBluetooth(devices.get(which).getAddress())).setNegativeButton("إلغاء",null).show();
+        }catch(Exception ex){toast("تعذر قراءة أجهزة Bluetooth: "+ex.getMessage());}
+    }
+    private void sendThermalBluetooth(String address){
+        ThermalPrinterService.printBluetooth(this,address,businessName()+"\\n"+activeScreenTitle+"\\n"+day+"\\n\\n"+businessName(),thermalWidth(),
+            (ok,message)->runOnUiThread(()->toast(message)));
+    }
+    private void chooseUsbPrinter(){
+        java.util.List<android.hardware.usb.UsbDevice> devices=ThermalPrinterService.usbDevices(this);
+        if(devices.isEmpty()){toast("لم يتم العثور على طابعة USB ذات منفذ Bulk OUT. تحقق من كابل OTG والطاقة.");return;}
+        String[] names=new String[devices.size()];
+        for(int i=0;i<devices.size();i++){android.hardware.usb.UsbDevice device=devices.get(i);names[i]="USB "+device.getVendorId()+":"+device.getProductId();}
+        new LocalizedAlertDialogBuilder(this).setTitle("اختر طابعة USB").setItems(names,(d,which)->{
+            String report=businessName()+"\\n"+activeScreenTitle+"\\n"+day+"\\n\\nاختبار اتصال الطابعة";
+            ThermalPrinterService.printUsb(this,devices.get(which),report,thermalWidth(),(ok,message)->runOnUiThread(()->toast(message)));
+        }).setNegativeButton("إلغاء",null).show();
+    }
+    private void enterNetworkPrinter(){
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(20,8,20,4);
+        EditText host=new EditText(this);host.setSingleLine(true);host.setHint("عنوان IP للطابعة مثل 192.168.1.50");
+        EditText port=new EditText(this);port.setSingleLine(true);port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);port.setText("9100");port.setHint("المنفذ");
+        form.addView(host);form.addView(port);
+        new LocalizedAlertDialogBuilder(this).setTitle("طابعة الشبكة").setView(form).setNegativeButton("إلغاء",null).setPositiveButton("طباعة اختبارية",(d,w)->{
+            String address=host.getText().toString().trim();int pnum;
+            try{pnum=Integer.parseInt(port.getText().toString().trim());if(address.isEmpty()||pnum<1||pnum>65535)throw new IllegalArgumentException();}
+            catch(Exception ex){toast("أدخل عنوان IP ومنفذًا صحيحًا.");return;}
+            ThermalPrinterService.printTcp(address,pnum,businessName()+"\\n"+activeScreenTitle+"\\n"+day+"\\n\\nاختبار اتصال الطابعة",thermalWidth(),
+                (ok,message)->runOnUiThread(()->toast(message)));
+        }).show();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==7201){
+            if(grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)chooseBluetoothPrinter();
+            else toast("لم يتم منح إذن Bluetooth للطباعة.");
+        }
+    }
+
     private void printDailyWork(){
         JSONObject data=store.get(day,"cuts");
         StringBuilder report=new StringBuilder();
