@@ -25,7 +25,7 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
             PermissionService.requirePermission(db,actor,"MAIN","USERS_MANAGE");
             render();
         } catch(Exception e) {
-            Toast.makeText(this,"لا تملك صلاحية إدارة الموظفين أو تعذر فتح الدفاتر: "+e.getMessage(),Toast.LENGTH_LONG).show();
+            Toast.makeText(this,UiText.translate(this,"لا تملك صلاحية إدارة الموظفين أو تعذر فتح الدفاتر: ")+e.getMessage(),Toast.LENGTH_LONG).show();
             finish();
         }
     }
@@ -49,7 +49,7 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
         username=field("اسم الدخول بالإنجليزية");body.addView(username);
         displayName=field("اسم الموظف الكامل");body.addView(displayName);
         pin=field("رقم سري جديد (اتركه فارغًا للإبقاء على الحالي)");pin.setInputType( android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);body.addView(pin);
-        role=new Spinner(this);role.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,roleNames));body.addView(role);
+        role=new Spinner(this);role.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{UiText.translate(this,roleNames[0]),UiText.translate(this,roleNames[1]),UiText.translate(this,roleNames[2]),UiText.translate(this,roleNames[3]),UiText.translate(this,roleNames[4])}));body.addView(role);
         Button save=new Button(this);save.setText("حفظ الموظف والدور");save.setOnClickListener(v->save());body.addView(save);
         TextView rules=label("سياسة الحسابات: رقم سري من 6 إلى 32 رقمًا، لكل موظف اسم دخول مستقل، ولا يمكن تعطيل حساب المالك. الصلاحيات تطبق من طبقة البيانات.");body.addView(rules);
     }
@@ -58,8 +58,8 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
         try {
             EnterpriseUserService.saveEmployee(db,EnterpriseSession.requireUsername(),username.getText().toString(),
                 displayName.getText().toString(),pin.getText().toString(),roleCodes[role.getSelectedItemPosition()]);
-            pin.setText("");Toast.makeText(this,"تم حفظ حساب الموظف وتعيين دوره.",Toast.LENGTH_LONG).show();listUsers();
-        } catch(Exception e) {Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+            pin.setText("");Toast.makeText(this,UiText.translate(this,"تم حفظ حساب الموظف وتعيين دوره."),Toast.LENGTH_LONG).show();listUsers();
+        } catch(Exception e) {Toast.makeText(this,UiText.translate(this,e.getMessage()),Toast.LENGTH_LONG).show();}
     }
 
     private void listUsers() {
@@ -73,10 +73,10 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
                 row.addView(label(name+" ("+user+") — "+roleName+" — "+(active?"نشط":"معطل")));
                 if(!"owner".equals(user)) {
                     Button toggle=new Button(this);toggle.setText(active?"تعطيل الحساب":"إعادة تفعيل الحساب");
-                    toggle.setOnClickListener(v->new AlertDialog.Builder(this).setMessage((active?"تعطيل":"تفعيل")+" حساب "+user+"؟")
+                    toggle.setOnClickListener(v->new LocalizedAlertDialogBuilder(this).setMessage((active?"تعطيل":"تفعيل")+" حساب "+user+"؟")
                         .setNegativeButton("إلغاء",null).setPositiveButton("تأكيد",(d,w)->{
                             try{EnterpriseUserService.setActive(db,EnterpriseSession.requireUsername(),user,!active);listUsers();}
-                            catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+                            catch(Exception e){Toast.makeText(this,UiText.translate(this,e.getMessage()),Toast.LENGTH_LONG).show();}
                         }).show());
                     row.addView(toggle);
                 }
@@ -85,7 +85,7 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
         } finally {c.close();}
     }
 
-    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);return e;}
-    private TextView label(String value){TextView t=new TextView(this);t.setText(value);t.setTextSize(15);t.setPadding(4,8,4,8);return t;}
+    private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(UiText.translate(this,hint));return e;}
+    private TextView label(String value){TextView t=new TextView(this);t.setText(UiText.translate(this,value));t.setTextSize(15);t.setPadding(4,8,4,8);return t;}
     @Override protected void onDestroy(){if(db!=null){db.close();db=null;}super.onDestroy();}
 }
