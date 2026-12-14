@@ -146,6 +146,7 @@ public class MainActivity extends LocalizedActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        EnterpriseSession.end();
         day = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         // Check entitlement before opening the operational database.
         if (!LicenseAccessGate.isAccessAllowed(this)) {
