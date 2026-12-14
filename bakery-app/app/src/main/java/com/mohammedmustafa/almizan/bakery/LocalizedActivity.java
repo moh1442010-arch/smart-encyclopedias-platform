@@ -34,6 +34,10 @@ public abstract class LocalizedActivity extends Activity {
         parent.addView(language);
         return language;
     }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        ThermalPrinterService.onPermissionResult(this,requestCode,grantResults);
+    }
     @Override protected void onDestroy() {
         View decor = getWindow().getDecorView();
         if (languageListener != null && decor.getViewTreeObserver().isAlive())
