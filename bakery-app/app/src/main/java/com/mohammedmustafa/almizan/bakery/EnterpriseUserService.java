@@ -46,7 +46,12 @@ final class EnterpriseUserService {
         try {
             if(!c.moveToFirst())return false;
             byte[] salt=c.getBlob(0),expected=c.getBlob(1);
-            return salt!=null&&salt.length>=16&&expected!=null&&expected.length>=32&&MessageDigest.isEqual(expected,derive(pin,salt));
+            if(salt==null||salt.length<16||expected==null||expected.length<32)return false;
+            if(MessageDigest.isEqual(expected,derive(pin,salt)))return true;
+            // Backward compatibility: the original owner PIN used PBKDF2-HMAC-SHA1/120k.
+            PBEKeySpec legacy=new PBEKeySpec(pin.toCharArray(),salt,120000,256);
+            try{return MessageDigest.isEqual(expected,SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(legacy).getEncoded());}
+            finally{legacy.clearPassword();}
         } catch(Exception e){return false;} finally{c.close();}
     }
 
