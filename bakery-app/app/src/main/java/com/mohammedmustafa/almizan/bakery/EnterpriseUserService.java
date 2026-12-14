@@ -3,6 +3,7 @@ package com.mohammedmustafa.almizan.bakery;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.util.Base64;
 import net.zetetic.database.sqlcipher.SQLiteDatabase;
 
