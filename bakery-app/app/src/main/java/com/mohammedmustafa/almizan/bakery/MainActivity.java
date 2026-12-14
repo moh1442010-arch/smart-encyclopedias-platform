@@ -296,18 +296,18 @@ public class MainActivity extends LocalizedActivity {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String user=username.getText().toString().trim();
             String entered = normalizePin(pin.getText().toString());
-            if(user.isEmpty()){username.setError("أدخل اسم المستخدم");return;}
+            if(user.isEmpty()){username.setError(UiText.translate(this,"أدخل اسم المستخدم"));return;}
             if (entered.length() < 6 || !entered.matches("[0-9]+")) {
-                pin.setError("أدخل رقمًا سريًا من 6 أرقام على الأقل");return;
+                pin.setError(UiText.translate(this,"أدخل رقمًا سريًا من 6 أرقام على الأقل"));return;
             }
             try {
                 if(!EnterpriseUserService.authenticate(store.getReadableDatabase(),user,entered)) {
-                    pin.setText("");pin.setError("اسم المستخدم أو الرقم السري غير صحيح، أو الحساب معطل");return;
+                    pin.setText("");pin.setError(UiText.translate(this,"اسم المستخدم أو الرقم السري غير صحيح، أو الحساب معطل"));return;
                 }
                 ContentValues login=new ContentValues();login.put("last_login",System.currentTimeMillis());
                 store.getWritableDatabase().update("users",login,"username=?",new String[]{user});
                 dialog.dismiss();continueAfterPinAccepted(user);
-            } catch(Exception ex) {pin.setError("تعذر التحقق. أعد المحاولة.");}
+            } catch(Exception ex) {pin.setError(UiText.translate(this,"تعذر التحقق. أعد المحاولة."));}
         }));
         dialog.show();
         dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
