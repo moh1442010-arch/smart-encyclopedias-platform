@@ -16,6 +16,11 @@ final class FinancialPeriodService {
         return validDate(start)&&validDate(end)&&start.compareTo(end)<=0;
     }
 
+    static long openAuthorized(SQLiteDatabase db,String code,String start,String end,String actor,String branchCode) {
+        PermissionService.requirePermission(db,actor,branchCode,"PERIOD_OPEN");
+        return open(db,code,start,end);
+    }
+
     static long open(SQLiteDatabase db,String code,String start,String end) {
         if(code==null||code.trim().isEmpty()||!validRange(start,end))
             throw new IllegalArgumentException("رمز الفترة أو تاريخ بدايتها ونهايتها غير صحيح");
@@ -34,6 +39,11 @@ final class FinancialPeriodService {
             db.setTransactionSuccessful();
             return id;
         } finally {db.endTransaction();}
+    }
+
+    static void closeAuthorized(SQLiteDatabase db,String code,String actor,String branchCode) {
+        PermissionService.requirePermission(db,actor,branchCode,"PERIOD_CLOSE");
+        close(db,code,actor);
     }
 
     static void close(SQLiteDatabase db,String code,String actor) {
