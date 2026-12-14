@@ -31,7 +31,14 @@ public class EmployeeAccountsTest {
                 .putString("pin_hash",Base64.getEncoder().encodeToString(ownerHash)).commit();
             EnterpriseUserService.ensureOwner(context,db);
             assertTrue("legacy owner PIN remains valid",EnterpriseUserService.authenticate(db,"owner","123456"));
-            EnterpriseUserService.saveEmployee(db,"owner","cashier01","موظف الصندوق","654321","CASHIER");
+            EnterpriseUserService.saveEmployee(db,"owner","manager01","مدير التشغيل","111111","MANAGER");
+            assertTrue(PermissionService.hasPermission(db,"manager01","MAIN","USERS_MANAGE"));
+            assertFalse(PermissionService.hasPermission(db,"manager01","MAIN","BACKUP_RESTORE"));
+            EnterpriseUserService.saveEmployee(db,"manager01","cashier01","موظف الصندوق","654321","CASHIER");
+            try {
+                EnterpriseUserService.setActive(db,"manager01","manager01",false);
+                fail("a manager cannot deactivate their own active session");
+            } catch(SecurityException expected) { }
             assertTrue(EnterpriseUserService.authenticate(db,"cashier01","654321"));
             assertTrue(PermissionService.hasPermission(db,"cashier01","MAIN","SALES_CREATE"));
             assertFalse(PermissionService.hasPermission(db,"cashier01","MAIN","USERS_MANAGE"));
