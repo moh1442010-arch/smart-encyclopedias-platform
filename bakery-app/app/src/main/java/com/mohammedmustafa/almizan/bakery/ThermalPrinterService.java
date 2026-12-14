@@ -71,7 +71,6 @@ public final class ThermalPrinterService {
                     throw new SecurityException("يلزم السماح بالاتصال بأجهزة Bluetooth");
                 BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();
                 if(adapter==null)throw new IllegalStateException("Bluetooth غير متاح");
-                adapter.cancelDiscovery();
                 BluetoothDevice device=adapter.getRemoteDevice(address);
                 socket=device.createRfcommSocketToServiceRecord(SPP);socket.connect();
                 OutputStream out=socket.getOutputStream();out.write(data);out.flush();
