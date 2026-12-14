@@ -10,7 +10,7 @@ import android.database.Cursor;
 /** Owner/manager-only employee account administration for the bakery ledger. */
 public final class EmployeeAccountsActivity extends LocalizedActivity {
     private SQLiteDatabase db;
-    private LinearLayout body;
+    private LinearLayout body,usersList;
     private EditText username,displayName,pin;
     private Spinner role;
     private final String[] roleCodes={"MANAGER","ACCOUNTANT","STOREKEEPER","CASHIER","AUDITOR"};
@@ -35,7 +35,8 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
         root.setPadding(16,12,16,16);
         TextView title=new TextView(this);title.setText("إدارة حسابات الموظفين");title.setTextSize(22);title.setPadding(4,8,4,12);root.addView(title);
         body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll=new ScrollView(this);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        usersList=new LinearLayout(this);usersList.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll=new ScrollView(this);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.addView(body);content.addView(usersList);scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Button home=new Button(this);home.setText("العودة إلى الرئيسية");home.setOnClickListener(v->finish());root.addView(home);
         setContentView(root);
         addLanguageButton(root);
@@ -62,8 +63,8 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
     }
 
     private void listUsers() {
-        while(body.getChildCount()>5)body.removeViewAt(5);
-        body.addView(label("الحسابات المسجلة"));
+        usersList.removeAllViews();
+        usersList.addView(label("الحسابات المسجلة"));
         Cursor c=db.rawQuery("SELECT u.username,u.display_name,u.active,COALESCE(r.name_ar,'بلا دور') FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id ORDER BY CASE u.username WHEN 'owner' THEN 0 ELSE 1 END,u.display_name",null);
         try {
             while(c.moveToNext()) {
@@ -79,7 +80,7 @@ public final class EmployeeAccountsActivity extends LocalizedActivity {
                         }).show());
                     row.addView(toggle);
                 }
-                body.addView(row);
+                usersList.addView(row);
             }
         } finally {c.close();}
     }
