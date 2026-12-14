@@ -35,7 +35,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     }
     private static final int GOLD=Color.rgb(212,175,55);
     private String today(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
-    @Override public void onCreate(Bundle b){super.onCreate(b);if(!enforceEntitlement())return;db=SecureDatabase.open(this,"almizan_factory_1.db");schema();home();}
+    @Override public void onCreate(Bundle b){super.onCreate(b);if(!enforceEntitlement())return;db=SecureDatabase.open(this,"almizan_factory_1.db");EnterpriseSchema.ensure(db);EnterpriseUserService.ensureOwner(this,db);schema();home();}
     @Override protected void onResume(){super.onResume();if(db!=null&&!enforceEntitlement())return;entitlementHandler.removeCallbacks(entitlementWatchdog);entitlementHandler.post(entitlementWatchdog);}
     @Override protected void onPause(){entitlementHandler.removeCallbacks(entitlementWatchdog);super.onPause();}
     @Override public void onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}
