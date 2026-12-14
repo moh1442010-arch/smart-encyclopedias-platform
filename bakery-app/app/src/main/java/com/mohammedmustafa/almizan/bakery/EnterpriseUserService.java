@@ -97,33 +97,37 @@ final class EnterpriseUserService {
     }
 
 
-    /** Copies only the authenticated employee identity and role into the isolated factory ledger. */
+    /** Opens the production bakery database and copies the authenticated employee into the isolated factory ledger. */
     static void syncUserFromBakery(Context context,SQLiteDatabase target,String username) {
-        if(blank(username))throw new SecurityException("جلسة الموظف غير صالحة");
+        SQLiteDatabase source=SecureDatabase.open(context,"almizan_bakery_250.db");
+        try { syncUserFromBakery(source,target,username); }
+        finally { source.close(); }
+    }
+
+    /** Testable source/target boundary; only active identity and MAIN role assignments are copied. */
+    static void syncUserFromBakery(SQLiteDatabase source,SQLiteDatabase target,String username) {
+        if(source==null||target==null||blank(username))throw new SecurityException("جلسة الموظف غير صالحة");
         if("owner".equals(username))return;
-        SQLiteDatabase source=null;
+        Cursor user=source.rawQuery("SELECT display_name,pin_salt,pin_hash,active FROM users WHERE username=?",new String[]{username});
+        String display;byte[] salt,hash;int active;
         try {
-            source=SecureDatabase.open(context,"almizan_bakery_250.db");
-            Cursor user=source.rawQuery("SELECT display_name,pin_salt,pin_hash,active FROM users WHERE username=?",new String[]{username});
-            String display;byte[] salt,hash;int active;
+            if(!user.moveToFirst())throw new SecurityException("حساب الموظف غير موجود في سجل المخبز");
+            display=user.getString(0);salt=user.getBlob(1);hash=user.getBlob(2);active=user.getInt(3);
+        } finally {user.close();}
+        if(active!=1)throw new SecurityException("حساب الموظف معطل");
+        boolean own=!target.inTransaction();if(own)target.beginTransaction();
+        try {
+            ContentValues values=new ContentValues();values.put("display_name",display);values.put("pin_salt",salt);values.put("pin_hash",hash);
+            values.put("active",1);values.put("created_at",System.currentTimeMillis());
+            target.insertWithOnConflict("users",null,withUsername(values,username),SQLiteDatabase.CONFLICT_IGNORE);
+            target.update("users",values,"username=?",new String[]{username});
+            target.delete("user_roles","user_id=(SELECT id FROM users WHERE username=?)",new String[]{username});
+            Cursor roles=source.rawQuery("SELECT r.role_code FROM user_roles ur JOIN roles r ON r.id=ur.role_id JOIN branches b ON b.id=ur.branch_id WHERE ur.user_id=(SELECT id FROM users WHERE username=?) AND b.branch_code='MAIN'",new String[]{username});
             try {
-                if(!user.moveToFirst())throw new SecurityException("حساب الموظف غير موجود في سجل المخبز");
-                display=user.getString(0);salt=user.getBlob(1);hash=user.getBlob(2);active=user.getInt(3);
-            } finally {user.close();}
-            if(active!=1)throw new SecurityException("حساب الموظف معطل");
-            boolean own=!target.inTransaction();if(own)target.beginTransaction();
-            try {
-                ContentValues values=new ContentValues();values.put("display_name",display);values.put("pin_salt",salt);values.put("pin_hash",hash);
-                values.put("active",1);values.put("created_at",System.currentTimeMillis());
-                target.insertWithOnConflict("users",null,withUsername(values,username),SQLiteDatabase.CONFLICT_IGNORE);
-                target.update("users",values,"username=?",new String[]{username});
-                target.delete("user_roles","user_id=(SELECT id FROM users WHERE username=?)",new String[]{username});
-                Cursor roles=source.rawQuery("SELECT r.role_code FROM user_roles ur JOIN roles r ON r.id=ur.role_id JOIN branches b ON b.id=ur.branch_id WHERE ur.user_id=(SELECT id FROM users WHERE username=?) AND b.branch_code='MAIN'",new String[]{username});
-                try {while(roles.moveToNext())target.execSQL("INSERT OR IGNORE INTO user_roles(user_id,role_id,branch_id) SELECT u.id,r.id,b.id FROM users u,roles r,branches b WHERE u.username=? AND r.role_code=? AND b.branch_code='MAIN'",new Object[]{username,roles.getString(0)});}
-                finally {roles.close();}
-                if(own)target.setTransactionSuccessful();
-            } finally {if(own)target.endTransaction();}
-        } finally {if(source!=null)source.close();}
+                while(roles.moveToNext())target.execSQL("INSERT OR IGNORE INTO user_roles(user_id,role_id,branch_id) SELECT u.id,r.id,b.id FROM users u,roles r,branches b WHERE u.username=? AND r.role_code=? AND b.branch_code='MAIN'",new Object[]{username,roles.getString(0)});
+            } finally {roles.close();}
+            if(own)target.setTransactionSuccessful();
+        } finally {if(own)target.endTransaction();}
     }
 
     private static ContentValues withUsername(ContentValues source,String username) {
