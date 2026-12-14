@@ -32,6 +32,7 @@ public class FactoryOperationalPostingTest {
 
             long supplier=helper.addFactoryParty("supplier","مورد اختبار","249900000101","");
             long customer=helper.addFactoryParty("customer","عميل اختبار","249900000102","");
+            helper.createMaterial("سكر","كجم",1000,100);
             helper.receive("دقيق","كجم",1000,500,supplier,"مورد اختبار",100,100,"BK-PUR-1");
             helper.saveProduct("خبز اختبار","خبائز",1000,"قطعة");
             long product=helper.id("products","خبز اختبار");
@@ -48,7 +49,7 @@ public class FactoryOperationalPostingTest {
             helper.waste(product,50,"اختبار تلف");
 
             assertEquals("Expected purchase, production, sale, COGS, collection, supplier payment, expense, raw use and waste journals",
-                9L,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE status='POSTED'"));
+                10L,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE status='POSTED'"));
             assertEquals("Every posted factory journal must balance independently",0L,
                 scalar(db,"SELECT COUNT(*) FROM (SELECT e.id FROM gl_journal_entries e JOIN gl_journal_lines l ON l.entry_id=e.id WHERE e.status='POSTED' GROUP BY e.id HAVING COUNT(l.id)<2 OR SUM(l.base_debit_minor)<>SUM(l.base_credit_minor))"));
             assertEquals(1L,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE source_type='FACTORY_SALE' AND source_id='1'"));
