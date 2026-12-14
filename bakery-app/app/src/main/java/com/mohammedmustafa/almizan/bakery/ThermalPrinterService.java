@@ -175,7 +175,7 @@ public final class ThermalPrinterService {
                 int width=widthIndex==0?58:80;
                 new LocalizedAlertDialogBuilder(activity).setTitle("الطباعة الحرارية ESC/POS")
                     .setItems(new String[]{"Bluetooth — طابعة مقترنة","USB — طابعة موصولة","Wi-Fi / LAN — عنوان IP"},(dialog,transport)->{
-                        String receipt=(businessName==null?"":businessName+"\\n")+jobName+"\\n\\n"+(body==null?"":body);
+                        String receipt=(businessName==null?"":businessName+"\n")+jobName+"\n\n"+(body==null?"":body);
                         if(transport==0)chooseBluetooth(activity,receipt,width);
                         else if(transport==1)chooseUsb(activity,receipt,width);
                         else chooseNetwork(activity,receipt,width);
