@@ -668,7 +668,7 @@ public class MainActivity extends LocalizedActivity {
             .setMessage("يمكنك استخدام خدمة طباعة Android أو الطباعة الحرارية المباشرة لطابعات ESC/POS المتوافقة عبر Bluetooth أو USB أو الشبكة المحلية. اختر 58 أو 80 مم. الأجهزة ذات البروتوكولات المغلقة تحتاج إلى خدمة الشركة المصنعة.")
             .setNegativeButton("إغلاق",null)
             .setPositiveButton("طباعة Android", (d,w)->printText("اختبار الطابعة",businessName()+"\\nاختبار اتصال الطباعة\\n"+day))
-            .setNeutralButton("طباعة حرارية مباشرة",(d,w)->showThermalPrinterMenu())
+            .setNeutralButton("طباعة حرارية مباشرة",(d,w)->{pendingPrintJobName="اختبار الطابعة";pendingPrintBody=businessName()+"\\nاختبار اتصال الطباعة\\n"+day;showThermalPrinterMenu();})
             .show();
     }
 
