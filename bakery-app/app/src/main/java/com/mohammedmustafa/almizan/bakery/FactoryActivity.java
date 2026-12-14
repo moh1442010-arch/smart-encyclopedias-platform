@@ -353,7 +353,7 @@ public class FactoryActivity extends LocalizedActivity {
     }
     private void toast(String s){Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show();}
 
-    private static class DB extends SQLiteOpenHelper {
+    static class DB extends SQLiteOpenHelper {
         DB(Context c){super(c,"almizan_factory_1.db",SecureDatabase.passphrase(c,"almizan_factory_1.db"),null,13,0,null,null,false);}
         public void onCreate(SQLiteDatabase d){
             d.execSQL("CREATE TABLE materials(id INTEGER PRIMARY KEY,name TEXT UNIQUE,unit TEXT,qty INTEGER NOT NULL DEFAULT 0,value INTEGER NOT NULL DEFAULT 0)");
