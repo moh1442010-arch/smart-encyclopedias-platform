@@ -155,6 +155,83 @@ public final class ThermalPrinterService {
         return null;
     }
 
+
+    private static java.lang.ref.WeakReference<Activity> permissionActivity;
+    private static String permissionText;
+    private static int permissionWidth;
+
+    /** Shared print chooser for bakery, factory, invoices, reports and party ledgers. */
+    public static void printWithOptions(Activity activity,String businessName,String jobName,String body) {
+        new LocalizedAlertDialogBuilder(activity).setTitle("إرسال إلى الطابعة")
+            .setItems(new String[]{"خدمة الطباعة في Android","طابعة حرارية ESC/POS مباشرة"},(d,which)->{
+                if(which==0)PrinterService.print(activity,businessName,jobName,body);
+                else choosePaperAndTransport(activity,businessName,jobName,body);
+            }).setNegativeButton("إلغاء",null).show();
+    }
+
+    private static void choosePaperAndTransport(Activity activity,String businessName,String jobName,String body) {
+        new LocalizedAlertDialogBuilder(activity).setTitle("عرض الورق")
+            .setItems(new String[]{"58 مم","80 مم"},(d,widthIndex)->{
+                int width=widthIndex==0?58:80;
+                new LocalizedAlertDialogBuilder(activity).setTitle("الطباعة الحرارية ESC/POS")
+                    .setItems(new String[]{"Bluetooth — طابعة مقترنة","USB — طابعة موصولة","Wi-Fi / LAN — عنوان IP"},(dialog,transport)->{
+                        String receipt=(businessName==null?"":businessName+"\\n")+jobName+"\\n\\n"+(body==null?"":body);
+                        if(transport==0)chooseBluetooth(activity,receipt,width);
+                        else if(transport==1)chooseUsb(activity,receipt,width);
+                        else chooseNetwork(activity,receipt,width);
+                    }).setNegativeButton("إلغاء",null).show();
+            }).setNegativeButton("إلغاء",null).show();
+    }
+
+    private static void chooseBluetooth(Activity activity,String receipt,int width) {
+        if(Build.VERSION.SDK_INT>=31&&activity.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){
+            permissionActivity=new java.lang.ref.WeakReference<>(activity);permissionText=receipt;permissionWidth=width;
+            activity.requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT},7202);return;
+        }
+        try {
+            List<BluetoothDevice> devices=pairedBluetooth(activity);
+            if(devices.isEmpty()){android.widget.Toast.makeText(activity,"لا توجد طابعات Bluetooth مقترنة.",android.widget.Toast.LENGTH_LONG).show();return;}
+            String[] labels=new String[devices.size()];
+            for(int i=0;i<devices.size();i++){BluetoothDevice device=devices.get(i);String name=device.getName();labels[i]=(name==null?"Bluetooth printer":name)+" — "+device.getAddress();}
+            new LocalizedAlertDialogBuilder(activity).setTitle("اختر الطابعة المقترنة").setItems(labels,(d,index)->printBluetooth(activity,devices.get(index).getAddress(),receipt,width,
+                (ok,message)->activity.runOnUiThread(()->android.widget.Toast.makeText(activity,message,android.widget.Toast.LENGTH_LONG).show())))
+                .setNegativeButton("إلغاء",null).show();
+        } catch(Exception e){android.widget.Toast.makeText(activity,e.getMessage(),android.widget.Toast.LENGTH_LONG).show();}
+    }
+
+    public static void onPermissionResult(Activity activity,int requestCode,int[] grantResults) {
+        if(requestCode!=7202)return;
+        String text=permissionText;int width=permissionWidth;
+        Activity pending=permissionActivity==null?null:permissionActivity.get();
+        permissionActivity=null;permissionText=null;
+        if(pending!=activity||grantResults==null||grantResults.length==0||grantResults[0]!=PackageManager.PERMISSION_GRANTED){
+            android.widget.Toast.makeText(activity,"لم يتم منح إذن Bluetooth للطباعة.",android.widget.Toast.LENGTH_LONG).show();return;
+        }
+        chooseBluetooth(activity,text,width);
+    }
+
+    private static void chooseUsb(Activity activity,String receipt,int width) {
+        List<UsbDevice> devices=usbDevices(activity);
+        if(devices.isEmpty()){android.widget.Toast.makeText(activity,"لم يتم العثور على طابعة USB متوافقة. تحقق من OTG والطاقة.",android.widget.Toast.LENGTH_LONG).show();return;}
+        String[] labels=new String[devices.size()];
+        for(int i=0;i<devices.size();i++){UsbDevice device=devices.get(i);labels[i]="USB "+device.getVendorId()+":"+device.getProductId();}
+        new LocalizedAlertDialogBuilder(activity).setTitle("اختر طابعة USB").setItems(labels,(d,index)->printUsb(activity,devices.get(index),receipt,width,
+            (ok,message)->activity.runOnUiThread(()->android.widget.Toast.makeText(activity,message,android.widget.Toast.LENGTH_LONG).show())))
+            .setNegativeButton("إلغاء",null).show();
+    }
+
+    private static void chooseNetwork(Activity activity,String receipt,int width) {
+        android.widget.LinearLayout form=new android.widget.LinearLayout(activity);form.setOrientation(android.widget.LinearLayout.VERTICAL);form.setPadding(20,8,20,4);
+        android.widget.EditText host=new android.widget.EditText(activity);host.setSingleLine(true);host.setHint("عنوان IP للطابعة");
+        android.widget.EditText port=new android.widget.EditText(activity);port.setSingleLine(true);port.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);port.setText("9100");port.setHint("المنفذ");
+        form.addView(host);form.addView(port);
+        new LocalizedAlertDialogBuilder(activity).setTitle("طابعة الشبكة").setView(form).setNegativeButton("إلغاء",null).setPositiveButton("طباعة",(d,w)->{
+            try{String address=host.getText().toString().trim();int p=Integer.parseInt(port.getText().toString().trim());if(address.isEmpty()||p<1||p>65535)throw new IllegalArgumentException();
+                printTcp(address,p,receipt,width,(ok,message)->activity.runOnUiThread(()->android.widget.Toast.makeText(activity,message,android.widget.Toast.LENGTH_LONG).show()));
+            }catch(Exception e){android.widget.Toast.makeText(activity,"أدخل عنوان IP ومنفذًا صحيحًا.",android.widget.Toast.LENGTH_LONG).show();}
+        }).show();
+    }
+
     /** Arabic text is rasterized by Android so printers do not depend on a particular Arabic code page. */
     public static byte[] encode(String text,int paperWidth) {
         int width=(paperWidth==58)?384:576;
