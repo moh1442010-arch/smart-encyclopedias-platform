@@ -667,8 +667,8 @@ public class MainActivity extends LocalizedActivity {
         new LocalizedAlertDialogBuilder(this).setTitle("🖨️ إعداد الطابعة")
             .setMessage("يمكنك استخدام خدمة طباعة Android أو الطباعة الحرارية المباشرة لطابعات ESC/POS المتوافقة عبر Bluetooth أو USB أو الشبكة المحلية. اختر 58 أو 80 مم. الأجهزة ذات البروتوكولات المغلقة تحتاج إلى خدمة الشركة المصنعة.")
             .setNegativeButton("إغلاق",null)
-            .setPositiveButton("طباعة Android", (d,w)->printText("اختبار الطابعة",businessName()+"\\nاختبار اتصال الطباعة\\n"+day))
-            .setNeutralButton("طباعة حرارية مباشرة",(d,w)->{pendingPrintJobName="اختبار الطابعة";pendingPrintBody=businessName()+"\\nاختبار اتصال الطباعة\\n"+day;showThermalPrinterMenu();})
+            .setPositiveButton("طباعة Android", (d,w)->printText("اختبار الطابعة",businessName()+"\nاختبار اتصال الطباعة\n"+day))
+            .setNeutralButton("طباعة حرارية مباشرة",(d,w)->{pendingPrintJobName="اختبار الطابعة";pendingPrintBody=businessName()+"\nاختبار اتصال الطباعة\n"+day;showThermalPrinterMenu();})
             .show();
     }
 
@@ -702,7 +702,7 @@ public class MainActivity extends LocalizedActivity {
         }catch(Exception ex){toast("تعذر قراءة أجهزة Bluetooth: "+ex.getMessage());}
     }
     private void sendThermalBluetooth(String address){
-        ThermalPrinterService.printBluetooth(this,address,businessName()+"\\n"+pendingPrintJobName+"\\n\\n"+pendingPrintBody,thermalWidth(),
+        ThermalPrinterService.printBluetooth(this,address,businessName()+"\n"+pendingPrintJobName+"\n\n"+pendingPrintBody,thermalWidth(),
             (ok,message)->runOnUiThread(()->toast(message)));
     }
     private void chooseUsbPrinter(){
@@ -711,7 +711,7 @@ public class MainActivity extends LocalizedActivity {
         String[] names=new String[devices.size()];
         for(int i=0;i<devices.size();i++){android.hardware.usb.UsbDevice device=devices.get(i);names[i]="USB "+device.getVendorId()+":"+device.getProductId();}
         new LocalizedAlertDialogBuilder(this).setTitle("اختر طابعة USB").setItems(names,(d,which)->{
-            String report=businessName()+"\\n"+pendingPrintJobName+"\\n\\n"+pendingPrintBody;
+            String report=businessName()+"\n"+pendingPrintJobName+"\n\n"+pendingPrintBody;
             ThermalPrinterService.printUsb(this,devices.get(which),report,thermalWidth(),(ok,message)->runOnUiThread(()->toast(message)));
         }).setNegativeButton("إلغاء",null).show();
     }
@@ -724,7 +724,7 @@ public class MainActivity extends LocalizedActivity {
             String address=host.getText().toString().trim();int pnum;
             try{pnum=Integer.parseInt(port.getText().toString().trim());if(address.isEmpty()||pnum<1||pnum>65535)throw new IllegalArgumentException();}
             catch(Exception ex){toast("أدخل عنوان IP ومنفذًا صحيحًا.");return;}
-            ThermalPrinterService.printTcp(address,pnum,businessName()+"\\n"+pendingPrintJobName+"\\n\\n"+pendingPrintBody,thermalWidth(),
+            ThermalPrinterService.printTcp(address,pnum,businessName()+"\n"+pendingPrintJobName+"\n\n"+pendingPrintBody,thermalWidth(),
                 (ok,message)->runOnUiThread(()->toast(message)));
         }).show();
     }
