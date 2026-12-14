@@ -420,7 +420,7 @@ public class FactoryActivity extends LocalizedActivity {
              if(table==null)throw new IllegalArgumentException("نوع الطرف غير صحيح");
              String cleanName=name.trim(),cleanPhone=phone==null?"":phone.trim(),cleanIban=iban==null?"":iban.trim();
              SQLiteDatabase d=w();d.beginTransaction();try{
-                 requirePermission(d,"CUSTOMERS_MANAGE");
+                 requirePermission(d,"customer".equals(type)?"SALES_CREATE":"PURCHASE_CREATE");
                  if(!cleanPhone.isEmpty()){Cursor p=d.rawQuery("SELECT COUNT(*) FROM "+table+" WHERE phone=?",new String[]{cleanPhone});p.moveToFirst();boolean exists=p.getLong(0)>0;p.close();if(exists)throw new IllegalArgumentException("رقم الهاتف مسجل لطرف آخر في المصنع");}
                  ContentValues v=new ContentValues();v.put("name",cleanName);v.put("phone",cleanPhone);v.put("iban",cleanIban);
                  long id=d.insertOrThrow(table,null,v);d.execSQL("INSERT INTO audit(action,detail,date) VALUES('FACTORY_PARTY_CREATED',?,date('now'))",new Object[]{type+":"+cleanName});
