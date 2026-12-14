@@ -260,6 +260,46 @@ public final class UiText {
             "لا يمكن تعطيل حساب المالك\tThe owner account cannot be disabled\n" +
             "تعذر ربط كلمة مرور المالك بحساب الدفاتر\tCould not link the owner PIN to the ledger account\n" +
             "بيانات اعتماد المالك غير صالحة\tOwner credentials are invalid\n";
+        entries +=
+            "🖨️ إعداد الطابعة\t🖨️ Printer Setup\n" +
+            "يمكنك استخدام خدمة طباعة Android أو الطباعة الحرارية المباشرة لطابعات ESC/POS المتوافقة عبر Bluetooth أو USB أو الشبكة المحلية. اختر 58 أو 80 مم. الأجهزة ذات البروتوكولات المغلقة تحتاج إلى خدمة الشركة المصنعة.\tUse Android Print Service or direct ESC/POS thermal printing over Bluetooth, USB, or local network. Choose 58 or 80 mm. Proprietary devices require their manufacturer's service.\n" +
+            "طباعة Android\tAndroid Print\n" +
+            "طباعة حرارية مباشرة\tDirect Thermal Print\n" +
+            "الطباعة الحرارية ESC/POS\tESC/POS Thermal Printing\n" +
+            "Bluetooth — طابعة مقترنة\tBluetooth — Paired Printer\n" +
+            "USB — طابعة موصولة\tUSB — Connected Printer\n" +
+            "Wi-Fi / LAN — عنوان IP\tWi-Fi / LAN — IP Address\n" +
+            "اختيار عرض الورق\tSelect Paper Width\n" +
+            "عرض الورق\tPaper Width\n" +
+            "تم حفظ عرض الورق.\tPaper width saved.\n" +
+            "لا توجد طابعات Bluetooth مقترنة. اقترن بالطابعة من إعدادات الهاتف أولاً.\tNo paired Bluetooth printers. Pair your printer in Android settings first.\n" +
+            "اختر الطابعة المقترنة\tSelect Paired Printer\n" +
+            "تعذر قراءة أجهزة Bluetooth: \tCould not read Bluetooth devices: \n" +
+            "لم يتم العثور على طابعة USB ذات منفذ Bulk OUT. تحقق من كابل OTG والطاقة.\tNo USB printer with a Bulk OUT endpoint was found. Check the OTG cable and power.\n" +
+            "اختر طابعة USB\tSelect USB Printer\n" +
+            "طابعة الشبكة\tNetwork Printer\n" +
+            "عنوان IP للطابعة مثل 192.168.1.50\tPrinter IP address, e.g. 192.168.1.50\n" +
+            "المنفذ\tPort\n" +
+            "أدخل عنوان IP ومنفذًا صحيحًا.\tEnter a valid IP address and port.\n" +
+            "إرسال إلى الطابعة\tSend to Printer\n" +
+            "خدمة الطباعة في Android\tAndroid Print Service\n" +
+            "طابعة حرارية ESC/POS مباشرة\tDirect ESC/POS Thermal Printer\n" +
+            "إرسال أمر الطباعة إلى الطابعة.\tPrint data sent to printer.\n" +
+            "تم إرسال أمر الطباعة إلى عنوان الشبكة.\tPrint data sent to network printer.\n" +
+            "تم إرسال أمر الطباعة عبر USB.\tPrint data sent over USB.\n" +
+            "فشلت الطباعة عبر Bluetooth: \tBluetooth printing failed: \n" +
+            "فشلت الطباعة عبر USB: \tUSB printing failed: \n" +
+            "فشلت الطباعة عبر الشبكة: \tNetwork printing failed: \n" +
+            "يلزم السماح بالاتصال بأجهزة Bluetooth\tBluetooth connection permission is required\n" +
+            "لا يدعم هذا الهاتف Bluetooth\tThis phone does not support Bluetooth\n" +
+            "Bluetooth غير متاح\tBluetooth is unavailable\n" +
+            "لم تمنح إذن USB للطابعة.\tUSB printer permission was denied.\n" +
+            "واجهة USB لا تعرض منفذ طباعة Bulk OUT\tUSB interface has no printer Bulk OUT endpoint\n" +
+            "تعذر فتح جهاز USB\tCould not open USB device\n" +
+            "تعذر حجز واجهة الطابعة\tCould not claim printer interface\n" +
+            "انقطع إرسال بيانات الطباعة عبر USB\tUSB printer data transfer was interrupted\n" +
+            "خدمة USB غير متاحة\tUSB service is unavailable\n" +
+            "يلزم السماح بالاتصال بأجهزة Bluetooth.\tBluetooth connection permission is required.\n";
         for (String line : entries.split("\\n")) {
             int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));
