@@ -723,6 +723,14 @@ public class MainActivity extends LocalizedActivity {
         }
         addBakeryHero();
         Button profile=button("🏷️ بيانات المنشأة: "+businessName());profile.setOnClickListener(v->editBusinessName());content.addView(profile);
+        content.addView(text("المستخدم الحالي: "+EnterpriseSession.requireUsername(),14));
+        Button switchUser=button("🔄 تسجيل الخروج وتبديل الموظف");
+        switchUser.setOnClickListener(v->new LocalizedAlertDialogBuilder(MainActivity.this)
+            .setMessage("سيتم قفل الدفاتر الحالية والعودة إلى تسجيل الدخول. هل تريد المتابعة؟")
+            .setNegativeButton("إلغاء",null).setPositiveButton("تبديل المستخدم",(d,w)->{
+                EnterpriseSession.end();pinAuthenticated=false;showPinLogin();
+            }).show());
+        content.addView(switchUser);
         if(PermissionService.hasPermission(store.getReadableDatabase(),EnterpriseSession.requireUsername(),"MAIN","USERS_MANAGE")) {
             Button employees=button("👥 إدارة حسابات الموظفين والأدوار");
             employees.setOnClickListener(v->startActivity(new Intent(MainActivity.this,EmployeeAccountsActivity.class)));
