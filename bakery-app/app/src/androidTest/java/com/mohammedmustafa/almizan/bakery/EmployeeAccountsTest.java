@@ -54,4 +54,46 @@ public class EmployeeAccountsTest {
             context.deleteDatabase(databaseName);
         }
     }
+    @Test public void factoryCopiesCurrentRoleAndRejectsDisabledBakeryAccount() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String suffix=String.valueOf(System.nanoTime());
+        String sourceName="employee_source_"+suffix+".db",targetName="employee_target_"+suffix+".db";
+        SQLiteDatabase source=null,target=null;
+        try {
+            source=SecureDatabase.open(context,sourceName);
+            target=SecureDatabase.open(context,targetName);
+            EnterpriseSchema.ensure(source);EnterpriseSchema.ensure(target);
+            byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
+            byte[] ownerHash=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
+                .generateSecret(new PBEKeySpec("123456".toCharArray(),salt,120000,256)).getEncoded();
+            SharedPreferences prefs=context.getSharedPreferences(MainActivity.class.getSimpleName(),Context.MODE_PRIVATE);
+            String oldSalt=prefs.getString("pin_salt",null),oldHash=prefs.getString("pin_hash",null);
+            prefs.edit().putString("pin_salt",Base64.getEncoder().encodeToString(salt))
+                .putString("pin_hash",Base64.getEncoder().encodeToString(ownerHash)).commit();
+            try {
+                EnterpriseUserService.ensureOwner(context,source);
+                EnterpriseUserService.saveEmployee(source,"owner","syncmanager","مدير النقل","777777","MANAGER");
+                EnterpriseUserService.syncUserFromBakery(source,target,"syncmanager");
+                assertTrue(EnterpriseUserService.authenticate(target,"syncmanager","777777"));
+                assertTrue(PermissionService.hasPermission(target,"syncmanager","MAIN","USERS_MANAGE"));
+                EnterpriseUserService.saveEmployee(source,"owner","syncmanager","مدير النقل","777777","ACCOUNTANT");
+                EnterpriseUserService.syncUserFromBakery(source,target,"syncmanager");
+                assertTrue("role changes must replace stale factory grants",PermissionService.hasPermission(target,"syncmanager","MAIN","JOURNAL_POST"));
+                assertFalse("old manager-only grant must be removed",PermissionService.hasPermission(target,"syncmanager","MAIN","USERS_MANAGE"));
+                EnterpriseUserService.setActive(source,"owner","syncmanager",false);
+                try {
+                    EnterpriseUserService.syncUserFromBakery(source,target,"syncmanager");
+                    fail("disabled bakery identity must not open factory");
+                } catch(SecurityException expected) { }
+            } finally {
+                if(oldSalt==null)prefs.edit().remove("pin_salt").commit();else prefs.edit().putString("pin_salt",oldSalt).commit();
+                if(oldHash==null)prefs.edit().remove("pin_hash").commit();else prefs.edit().putString("pin_hash",oldHash).commit();
+            }
+        } finally {
+            if(source!=null)source.close();if(target!=null)target.close();
+            context.deleteDatabase(sourceName);context.deleteDatabase(sourceName+"-wal");context.deleteDatabase(sourceName+"-shm");
+            context.deleteDatabase(targetName);context.deleteDatabase(targetName+"-wal");context.deleteDatabase(targetName+"-shm");
+        }
+    }
+
 }
