@@ -86,6 +86,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     private long postReturn(long saleId,long q,long cash,long bank,String bankRef,String reason){
         if(saleId<=0||q<=0||cash<0||bank<0)throw new IllegalArgumentException("بيانات المرتجع غير صحيحة");
         db.beginTransaction();try{
+            requirePermission("SALES_VOID");
             Cursor s=db.rawQuery("SELECT product_id,qty,total,cogs,customer,cash,bank,debt FROM sales WHERE id=?",new String[]{""+saleId});if(!s.moveToFirst()){s.close();throw new IllegalArgumentException("الفاتورة غير موجودة");}
             long pid=s.getLong(0),sold=s.getLong(1),total=s.getLong(2),cogs=s.getLong(3),saleCash=s.getLong(5),saleBank=s.getLong(6),saleDebt=s.getLong(7);String customer=s.getString(4);s.close();
             Cursor p=db.rawQuery("SELECT COALESCE(SUM(qty),0),COALESCE(SUM(refund_value),0),COALESCE(SUM(restored_cogs),0),COALESCE(SUM(refund_cash),0),COALESCE(SUM(refund_bank),0),COALESCE(SUM(credit_adjustment),0) FROM sales_returns WHERE sale_id=?",new String[]{""+saleId});p.moveToFirst();long prevQty=p.getLong(0),prevValue=p.getLong(1),prevCost=p.getLong(2),prevCash=p.getLong(3),prevBank=p.getLong(4),prevCredit=p.getLong(5);p.close();
@@ -131,6 +132,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     private long startWip(String ref,String product,long batches,long planned){
         if(ref.isEmpty()||batches<=0||planned<=0)throw new IllegalArgumentException("أكمل بيانات الأمر");
         db.beginTransaction();try{
+            requirePermission("INVENTORY_WRITE");
             Cursor dup=db.rawQuery("SELECT COUNT(*) FROM work_orders WHERE work_ref=?",new String[]{ref});dup.moveToFirst();boolean exists=dup.getLong(0)>0;dup.close();if(exists)throw new IllegalArgumentException("مرجع الأمر مستخدم");
             Cursor p=db.rawQuery("SELECT id FROM products WHERE name=?",new String[]{product});if(!p.moveToFirst()){p.close();throw new IllegalArgumentException("المنتج غير مسجل");}long pid=p.getLong(0);p.close();
             Cursor r=db.rawQuery("SELECT m.id,m.qty,m.value,rc.qty FROM recipe rc JOIN materials m ON m.id=rc.material_id WHERE rc.product_id=?",new String[]{""+pid});
@@ -148,6 +150,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     private long finishWip(String ref,long actual,long labor,long overhead){
         if(ref.isEmpty()||actual<=0||labor<0||overhead<0)throw new IllegalArgumentException("بيانات المرحلة غير صحيحة");
         db.beginTransaction();try{
+            requirePermission("INVENTORY_WRITE");
             Cursor c=db.rawQuery("SELECT id,product_id,planned_qty,material_cost,status,actual_qty,labor,overhead,total_cost FROM work_orders WHERE work_ref=?",new String[]{ref});
             if(!c.moveToFirst()){c.close();throw new IllegalArgumentException("الأمر غير موجود");}
             long id=c.getLong(0),pid=c.getLong(1),planned=c.getLong(2),materials=c.getLong(3),previousQty=c.getLong(5),previousLabor=c.getLong(6),previousOverhead=c.getLong(7),previousCost=c.getLong(8);
@@ -177,6 +180,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     private long cancelWip(String ref){
         if(ref==null||ref.trim().isEmpty())throw new IllegalArgumentException("أدخل مرجع أمر التشغيل");
         db.beginTransaction();try{
+            requirePermission("INVENTORY_WRITE");
             Cursor c=db.rawQuery("SELECT id,material_cost,status FROM work_orders WHERE work_ref=?",new String[]{ref});if(!c.moveToFirst()){c.close();throw new IllegalArgumentException("أمر التشغيل غير موجود");}
             long id=c.getLong(0),cost=c.getLong(1);String status=c.getString(2);c.close();
             if(!"IN_PROGRESS".equals(status))throw new IllegalArgumentException("يمكن إلغاء الأمر الجاري فقط");
@@ -204,6 +208,41 @@ public class FactoryLedgerActivity extends LocalizedActivity {
         EditText id=field("رقم القيد المطلوب عكسه",false);
         body.addView(button("إنشاء القيد العكسي",()->{try{long n=reverse(amount(id));say("تم إنشاء القيد العكسي رقم "+n);journals();}catch(Exception x){say("تعذر العكس: "+x.getMessage());}}));
     }
+
+    private void requirePermission(String permission) {
+        PermissionService.requirePermission(db,EnterpriseSession.requireUsername(),
+            EnterpriseSession.requireBranchCode(),permission);
+    }
+    private String ledgerAccountCode(String account) {
+        if(account==null)throw new IllegalArgumentException("اسم الحساب مطلوب");
+        String value=account.trim();
+        if("الصندوق".equals(value)||"النقدية".equals(value)||"Cash".equalsIgnoreCase(value))return "1000";
+        if("بنكك".equals(value)||"البنك".equals(value)||"Bank".equalsIgnoreCase(value))return "1010";
+        if("العملاء".equals(value)||"ذمم العملاء".equals(value))return "1100";
+        if("الموردون".equals(value)||"ذمم الموردين".equals(value))return "2000";
+        if("إيرادات المبيعات".equals(value)||"المبيعات".equals(value)||"مرتجعات المبيعات".equals(value))return "4000";
+        if("تكلفة البضاعة المباعة".equals(value))return "5000";
+        if("مصروفات تشغيلية".equals(value))return "5200";
+        if("خسائر التالف".equals(value))return "5400";
+        if("مخزون المواد الخام".equals(value)||"مخزون المواد".equals(value))return "1210";
+        if("مخزون الإنتاج التام".equals(value))return "1220";
+        if("أعمال تحت التشغيل".equals(value))return "1230";
+        if("أجور مستحقة".equals(value))return "2110";
+        if("تكاليف صناعية مستحقة".equals(value))return "2120";
+        throw new IllegalArgumentException("الحساب غير مربوط بدليل الحسابات: "+value);
+    }
+    private void postLedgerJournal(String reference,String description,String debitAccount,String creditAccount,long value,
+                                   String sourceType,String sourceId) {
+        if(value<=0)throw new IllegalArgumentException("قيمة القيد يجب أن تكون موجبة");
+        String actor=EnterpriseSession.requireUsername();
+        String branch=EnterpriseSession.requireBranchCode();
+        ArrayList<GeneralLedger.Line> lines=new ArrayList<>();
+        lines.add(new GeneralLedger.Line(ledgerAccountCode(debitAccount),branch,"SDG",value,0,1,1));
+        lines.add(new GeneralLedger.Line(ledgerAccountCode(creditAccount),branch,"SDG",0,value,1,1));
+        GeneralLedger.postAuthorized(db,new GeneralLedger.Entry(reference,description,today(),sourceType,sourceId,
+            "factory-ledger:"+sourceType+":"+sourceId,actor,lines),actor);
+    }
+
     private void journalReturn(long returnId,long saleId,long refund,long cash,long bank,long credit){
         FactoryMath.validateReturnJournal(refund,cash,bank,credit);
         String ref="RETURN-"+returnId;
@@ -220,6 +259,14 @@ public class FactoryLedgerActivity extends LocalizedActivity {
         ContentValues audit=new ContentValues();audit.put("action","JOURNAL_POSTED");
         audit.put("detail",ref+":"+refund+":"+cash+":"+bank+":"+credit);audit.put("date",today());
         db.insertOrThrow("audit",null,audit);
+        String actor=EnterpriseSession.requireUsername();String branch=EnterpriseSession.requireBranchCode();
+        ArrayList<GeneralLedger.Line> gl=new ArrayList<>();
+        gl.add(new GeneralLedger.Line("4000",branch,"SDG",refund,0,1,1));
+        if(cash>0)gl.add(new GeneralLedger.Line("1000",branch,"SDG",0,cash,1,1));
+        if(bank>0)gl.add(new GeneralLedger.Line("1010",branch,"SDG",0,bank,1,1));
+        if(credit>0)gl.add(new GeneralLedger.Line("1100",branch,"SDG",0,credit,1,1));
+        GeneralLedger.postAuthorized(db,new GeneralLedger.Entry(ref,"مرتجع مبيعات "+saleId,today(),
+            "FACTORY_RETURN",String.valueOf(returnId),"factory:return:"+returnId,actor,gl),actor);
     }
     private void insertReturnCreditLine(long entryId,String account,long amount){
         ContentValues line=new ContentValues();line.put("entry_id",entryId);line.put("account",account);
@@ -233,6 +280,8 @@ public class FactoryLedgerActivity extends LocalizedActivity {
             db.execSQL("INSERT INTO journal_lines(entry_id,account,debit,credit) VALUES(?,?,?,0)",new Object[]{id,debit,value});
             db.execSQL("INSERT INTO journal_lines(entry_id,account,debit,credit) VALUES(?,?,0,?)",new Object[]{id,credit,value});
             db.execSQL("INSERT INTO audit(action,detail,date) VALUES('JOURNAL_POSTED',?,date('now'))",new Object[]{ref+":"+desc+":"+value});
+            requirePermission("JOURNAL_POST");
+            postLedgerJournal(ref,desc,debit,credit,value,"FACTORY_JOURNAL",ref);
             if(own)db.setTransactionSuccessful();
         }finally{if(own)db.endTransaction();}
     }
@@ -246,6 +295,10 @@ public class FactoryLedgerActivity extends LocalizedActivity {
             Cursor lines=db.rawQuery("SELECT account,debit,credit FROM journal_lines WHERE entry_id=?",new String[]{""+id});while(lines.moveToNext())db.execSQL("INSERT INTO journal_lines(entry_id,account,debit,credit) VALUES(?,?,?,?)",new Object[]{rid,lines.getString(0),lines.getLong(2),lines.getLong(1)});lines.close();
             ContentValues v=new ContentValues();v.put("status","REVERSED");db.update("journal_entries",v,"id=?",new String[]{""+id});
             db.execSQL("INSERT INTO audit(action,detail,date) VALUES('JOURNAL_REVERSED',?,date('now'))",new Object[]{id+":"+rid});
+            requirePermission("JOURNAL_REVERSE");
+            Cursor enterpriseEntry=db.rawQuery("SELECT COUNT(*) FROM gl_journal_entries WHERE entry_ref=?",new String[]{entryRef});enterpriseEntry.moveToFirst();boolean linked=enterpriseEntry.getLong(0)==1;enterpriseEntry.close();
+            if(!linked)throw new IllegalStateException("القيد القديم غير مربوط بدفتر الأستاذ العام؛ لا يمكن عكسه قبل تسوية ترحيله");
+            GeneralLedger.reverseAuthorized(db,entryRef,reverseRef,today(),EnterpriseSession.requireUsername());
             db.setTransactionSuccessful();return rid;
         }finally{db.endTransaction();}
     }
