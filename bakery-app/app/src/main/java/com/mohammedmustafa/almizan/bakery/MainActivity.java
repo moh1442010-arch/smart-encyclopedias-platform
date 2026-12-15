@@ -184,6 +184,7 @@ public class MainActivity extends LocalizedActivity {
                 showPaywall();
                 return;
             }
+            EnterpriseSchema.ensure(store.getWritableDatabase());
             EnterpriseUserService.ensureOwner(this,store.getWritableDatabase());
             EnterpriseSession.start(username,"MAIN");
             buildHome();
