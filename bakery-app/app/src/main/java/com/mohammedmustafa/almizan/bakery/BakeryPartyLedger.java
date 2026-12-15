@@ -160,10 +160,44 @@ final class BakeryPartyLedger {
             payment.put("method",bank?"BANKAK":"CASH");payment.put("currency_code",currency);
             payment.put("reference",reference==null?"":reference.trim());payment.put("created_at",System.currentTimeMillis());
             long paymentId=db.insertOrThrow("party_payments",null,payment);
+            if("SUPPLIER".equals(partyType))allocateSupplierPayment(db,paymentId,partyId,amount,bank?"BANKAK":"CASH",currency,
+                reference==null?"":reference.trim(),date,branch);
             postPartyPayment(db,paymentId,partyType,direction,amount,bank?"BANKAK":"CASH",currency,date,actor,branch);
             if(own)db.setTransactionSuccessful();
             return paymentId;
         } finally {if(own)db.endTransaction();}
+    }
+
+    private static void allocateSupplierPayment(SQLiteDatabase db,long paymentId,long supplierId,long amount,
+                                                 String method,String currency,String reference,String date,String branch) {
+        Cursor b=db.rawQuery("SELECT id FROM branches WHERE branch_code=? AND active=1",new String[]{branch});
+        long branchId;try{if(!b.moveToFirst())throw new IllegalStateException("فرع السداد غير موجود");branchId=b.getLong(0);}finally{b.close();}
+        long remaining=amount;
+        Cursor invoices=db.rawQuery("SELECT id,total_minor,paid_minor FROM purchase_invoices WHERE supplier_id=? AND currency_code=? AND status IN ('POSTED','PART_PAID') AND paid_minor<total_minor ORDER BY invoice_date,id",
+            new String[]{String.valueOf(supplierId),currency});
+        try {
+            while(remaining>0&&invoices.moveToNext()) {
+                long invoiceId=invoices.getLong(0),total=invoices.getLong(1),paid=invoices.getLong(2);
+                long allocation=Math.min(remaining,total-paid);if(allocation<=0)continue;
+                long nextPaid=paid+allocation;String status=nextPaid==total?"PAID":"PART_PAID";
+                ContentValues update=new ContentValues();update.put("paid_minor",nextPaid);update.put("status",status);
+                if(db.update("purchase_invoices",update,"id=? AND paid_minor=?",
+                    new String[]{String.valueOf(invoiceId),String.valueOf(paid)})!=1)
+                    throw new IllegalStateException("تغير رصيد فاتورة المورد أثناء توزيع السداد");
+                ContentValues row=new ContentValues();row.put("supplier_id",supplierId);row.put("invoice_id",invoiceId);
+                row.put("payment_date",date);row.put("amount_minor",allocation);row.put("currency_code",currency);
+                row.put("method",method);row.put("reference",reference);row.put("branch_id",branchId);
+                row.put("journal_ref","PARTY-PAY-"+paymentId+"-INV-"+invoiceId);row.put("created_at",System.currentTimeMillis());
+                db.insertOrThrow("supplier_payments",null,row);remaining-=allocation;
+            }
+        } finally {invoices.close();}
+        if(remaining>0) {
+            ContentValues row=new ContentValues();row.put("supplier_id",supplierId);row.putNull("invoice_id");
+            row.put("payment_date",date);row.put("amount_minor",remaining);row.put("currency_code",currency);
+            row.put("method",method);row.put("reference",reference);row.put("branch_id",branchId);
+            row.put("journal_ref","PARTY-PAY-"+paymentId+"-OPEN");row.put("created_at",System.currentTimeMillis());
+            db.insertOrThrow("supplier_payments",null,row);
+        }
     }
 
     static void postPartyPayment(SQLiteDatabase db,long paymentId,String partyType,String direction,
