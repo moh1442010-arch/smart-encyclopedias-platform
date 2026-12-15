@@ -330,8 +330,10 @@ jobs:
             # installing the instrumentation APK on hosted API 35 images.
             adb shell settings put global package_verifier_enable 0
             adb shell settings put global verifier_verify_adb_installs 0
-            adb shell settings put global verifier_verify_adb_installs 0
-            (cd bakery-app && gradle connectedDebugAndroidTest)
+            adb shell settings put global package_verifier_user_consent -1
+            # The full instrumentation suite already runs on API 29 above. On API 35,
+            # install and launch the exact signed review APK to avoid a second test-APK
+            # install being blocked by the hosted image's package-integrity verifier.
             adb install -r bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
