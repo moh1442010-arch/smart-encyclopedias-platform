@@ -43,6 +43,11 @@ public class BakeryPartyLedgerTest {
             BakeryPartyLedger.postPartyPayment(db,201,"CUSTOMER","RECEIPT",3000,"CASH","SDG","2026-04-15","owner","MAIN");
             long purchaseId=BakeryPartyLedger.recordSupplierPurchaseInvoice(db,supplierId,"INV-2026-02","دقيق","جوال",2000,5000,1000,0,"","SDG","2026-04-15","owner","MAIN");
             BakeryPartyLedger.recordSettlement(db,supplierId,"SUPPLIER","PAYMENT",4000,"BANKAK","SDG","BK-SETTLE-1","2026-04-15","owner","MAIN");
+            boolean duplicateInvoiceRejected=false;
+            try { BakeryPartyLedger.recordSupplierPurchaseInvoice(db,supplierId,"INV-2026-02","دقيق","جوال",2000,5000,1000,0,"","SDG","2026-04-15","owner","MAIN"); }
+            catch(RuntimeException expected) { duplicateInvoiceRejected=true; }
+            assertTrue("Duplicate supplier invoice number must be rejected",duplicateInvoiceRejected);
+            assertEquals(5000,scalar(db,"SELECT opening_balance_minor FROM suppliers WHERE id="+supplierId));
 
             assertEquals(4,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE status='POSTED'"));
             assertEquals(4,scalar(db,"SELECT COUNT(*) FROM idempotency_keys WHERE operation='GL_POST'"));
