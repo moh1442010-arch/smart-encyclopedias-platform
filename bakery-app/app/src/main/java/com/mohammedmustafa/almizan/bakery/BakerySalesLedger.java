@@ -80,7 +80,7 @@ final class BakerySalesLedger {
             if(next.bank>0)lines.add(new GeneralLedger.Line("1010",branch,currency,next.bank,0,1,1));
             if(next.receivable>0)lines.add(new GeneralLedger.Line("1100",branch,currency,next.receivable,0,1,1));
             lines.add(new GeneralLedger.Line("4000",branch,currency,0,next.revenue,1,1));
-            GeneralLedger.post(db,new GeneralLedger.Entry(newRef,"مبيعات المخبز اليومية — الشباك والتوزيع",date,"BAKERY_DAILY_SALES",date+":R"+newRevision,"bakery-daily-sales:"+date+":R"+newRevision,actor,lines));
+            GeneralLedger.postAuthorized(db,new GeneralLedger.Entry(newRef,"مبيعات المخبز اليومية — الشباك والتوزيع",date,"BAKERY_DAILY_SALES",date+":R"+newRevision,"bakery-daily-sales:"+date+":R"+newRevision,actor,lines),actor);
         }
         ContentValues state=new ContentValues();state.put("day",date);state.put("revision",newRevision);if(newRef==null)state.putNull("entry_ref");else state.put("entry_ref",newRef);
         state.put("cash_minor",next.cash);state.put("bank_minor",next.bank);state.put("receivable_minor",next.receivable);state.put("revenue_minor",next.revenue);state.put("updated_at",System.currentTimeMillis());
