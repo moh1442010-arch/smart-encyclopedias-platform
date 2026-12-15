@@ -25,7 +25,7 @@ concurrency:
 jobs:
   build:
     # Only the dedicated device-review branch may build an APK; this workflow never publishes a commercial release.
-    if: github.ref == 'refs/heads/review/bakery-2.8.1-device-acceptance' || github.ref == 'refs/heads/feature/bakery-2.8.3-bilingual-ui' || github.event.pull_request.head.ref == 'review/bakery-2.8.1-device-acceptance' || github.event.pull_request.head.ref == 'feature/bakery-2.8.3-bilingual-ui'
+    if: github.ref == 'refs/heads/review/bakery-2.8.1-device-acceptance' || github.ref == 'refs/heads/feature/bakery-2.8.3-bilingual-ui' || github.ref == 'refs/heads/feature/bakery-atomic-sales-distribution-ledger' || github.event.pull_request.head.ref == 'review/bakery-2.8.1-device-acceptance' || github.event.pull_request.head.ref == 'feature/bakery-2.8.3-bilingual-ui' || github.event.pull_request.head.ref == 'feature/bakery-atomic-sales-distribution-ledger'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
