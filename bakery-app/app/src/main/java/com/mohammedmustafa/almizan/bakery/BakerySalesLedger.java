@@ -62,7 +62,11 @@ final class BakerySalesLedger {
         catch(Exception ex){throw new IllegalStateException("تعذر قراءة سجل "+module+" قبل الترحيل",ex);}finally{c.close();}
     }
     private static void reconcile(SQLiteDatabase db,String date,String actor,String branch) {
-        Totals next=summarize(record(db,date,"window"),record(db,date,"distribution"));
+        Totals daily=summarize(record(db,date,"window"),record(db,date,"distribution"));
+        String currency=baseCurrency(db);
+        int minorUnits=currencyMinorUnits(db,currency);
+        Totals next=new Totals(toMinorUnits(daily.cash,minorUnits),toMinorUnits(daily.bank,minorUnits),
+            toMinorUnits(daily.receivable,minorUnits));
         long cash=0,bank=0,receivable=0,revision=0;String oldRef=null;
         Cursor c=db.rawQuery("SELECT revision,entry_ref,cash_minor,bank_minor,receivable_minor FROM bakery_sales_posting_state WHERE day=?",new String[]{date});
         try{if(c.moveToFirst()){revision=c.getLong(0);oldRef=c.isNull(1)?null:c.getString(1);cash=c.getLong(2);bank=c.getLong(3);receivable=c.getLong(4);}}finally{c.close();}
@@ -75,7 +79,7 @@ final class BakerySalesLedger {
         String newRef=null;long newRevision=revision;
         if(next.revenue>0){
             newRevision=revision+1;newRef="BAK-SALES-"+date.replace("-","")+"-R"+newRevision;
-            List<GeneralLedger.Line> lines=new ArrayList<>();String currency=baseCurrency(db);
+            List<GeneralLedger.Line> lines=new ArrayList<>();
             if(next.cash>0)lines.add(new GeneralLedger.Line("1000",branch,currency,next.cash,0,1,1));
             if(next.bank>0)lines.add(new GeneralLedger.Line("1010",branch,currency,next.bank,0,1,1));
             if(next.receivable>0)lines.add(new GeneralLedger.Line("1100",branch,currency,next.receivable,0,1,1));
@@ -87,6 +91,15 @@ final class BakerySalesLedger {
         db.insertWithOnConflict("bakery_sales_posting_state",null,state,SQLiteDatabase.CONFLICT_REPLACE);
     }
     private static String baseCurrency(SQLiteDatabase db){Cursor c=db.rawQuery("SELECT base_currency FROM company_settings WHERE id=1",null);try{if(!c.moveToFirst()||c.getString(0)==null||c.getString(0).trim().isEmpty())throw new IllegalStateException("عملة المنشأة الأساسية غير معرفة");return c.getString(0);}finally{c.close();}}
+    private static int currencyMinorUnits(SQLiteDatabase db,String currency){
+        Cursor c=db.rawQuery("SELECT minor_units FROM currencies WHERE code=? AND active=1",new String[]{currency});
+        try{if(!c.moveToFirst())throw new IllegalStateException("العملة الأساسية غير مفعلة: "+currency);return c.getInt(0);}finally{c.close();}
+    }
+    static long toMinorUnits(long amount,int minorUnits){
+        if(amount<0||minorUnits<0||minorUnits>4)throw new IllegalArgumentException("مبلغ أو دقة عملة غير صحيحة");
+        try{return java.math.BigInteger.valueOf(amount).multiply(java.math.BigInteger.TEN.pow(minorUnits)).longValueExact();}
+        catch(ArithmeticException ex){throw new ArithmeticException("تجاوز المبلغ الحد المسموح بعد تحويله إلى الوحدة الصغرى");}
+    }
     private static long nonNegative(String raw,String label){if(raw==null||raw.trim().isEmpty())return 0;try{long n=LocalizedNumberParser.parseWhole(raw);if(n<0)throw new IllegalArgumentException(label+" لا يقبل قيمة سالبة");return n;}catch(NumberFormatException|ArithmeticException ex){throw new IllegalArgumentException(label+" يجب أن يكون عددًا صحيحًا",ex);}}
     private static long add(long a,long b){if((b>0&&a>Long.MAX_VALUE-b)||(b<0&&a<Long.MIN_VALUE-b))throw new ArithmeticException("تجاوز المبلغ الحد الرقمي");return a+b;}
     private static boolean validDate(String d){if(d==null||!d.matches("\\d{4}-\\d{2}-\\d{2}"))return false;java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US);f.setLenient(false);java.text.ParsePosition p=new java.text.ParsePosition(0);return f.parse(d,p)!=null&&p.getIndex()==d.length();}
