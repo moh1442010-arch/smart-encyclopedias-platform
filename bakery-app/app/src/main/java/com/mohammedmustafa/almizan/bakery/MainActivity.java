@@ -1639,25 +1639,7 @@ public class MainActivity extends LocalizedActivity {
         return Math.max(0L,parseLong(stock.optString("flour","0")));
     }
     private String setStockFlourQuantity(String raw,long quantity) {
-        StringBuilder out=new StringBuilder(); boolean found=false;
-        for(String line:normalizeRows(raw).split("\\r?\n")) {
-            if(line.trim().isEmpty()) continue;
-            String[] p=line.split("\\|",-1);
-            if(p.length>=3 && (p[0].trim().contains("دقيق") || p[0].trim().equalsIgnoreCase("flour"))) {
-                String old=p[1].trim();
-                String[] oldParts=old.split("\\s+",2);
-                String unit=oldParts.length>1?oldParts[1]:"جوال";
-                line=p[0].trim()+" | "+quantity+" "+unit+" | "+p[2].trim();
-                found=true;
-            }
-            if(out.length()>0) out.append("\n");
-            out.append(line);
-        }
-        if(!found) {
-            if(out.length()>0) out.append("\n");
-            out.append("دقيق | ").append(quantity).append(" جوال | 0");
-        }
-        return out.toString();
+        return BakeryStockRows.setFlourQuantity(raw,quantity);
     }
 
     private long stockFlourValue() {
