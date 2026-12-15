@@ -298,8 +298,14 @@ jobs:
           # Avoid runner setup shell commands that intermittently leave API 29 ADB unresponsive.
           disable-animations: false
           script: |
-            (cd bakery-app && gradle connectedDebugAndroidTest)
+            (cd bakery-app && gradle assembleDebug assembleDebugAndroidTest)
             adb uninstall com.mohammedmustafa.almizan.bakery || true
+            adb uninstall com.mohammedmustafa.almizan.bakery.test || true
+            adb install -r bakery-app/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            test_package="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
+            test -n "$test_package"
+            adb shell am instrument -w "$test_package/androidx.test.runner.AndroidJUnitRunner"
             adb install -r bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
@@ -331,9 +337,13 @@ jobs:
             adb shell settings put global package_verifier_enable 0
             adb shell settings put global verifier_verify_adb_installs 0
             adb shell settings put global package_verifier_user_consent -1
-            # The full instrumentation suite already runs on API 29 above. On API 35,
-            # install and launch the exact signed review APK to avoid a second test-APK
-            # install being blocked by the hosted image's package-integrity verifier.
+            # Install both test APKs explicitly to bypass flaky UTP split-install handling.
+            (cd bakery-app && gradle assembleDebug assembleDebugAndroidTest)
+            adb install -r bakery-app/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            test_package="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")"
+            test -n "$test_package"
+            adb shell am instrument -w "$test_package/androidx.test.runner.AndroidJUnitRunner"
             adb install -r bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
