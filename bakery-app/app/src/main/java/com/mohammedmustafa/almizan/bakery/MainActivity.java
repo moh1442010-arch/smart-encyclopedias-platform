@@ -2676,7 +2676,7 @@ public class MainActivity extends LocalizedActivity {
                 ContentValues cv=new ContentValues();cv.put("day",date);cv.put("module",module);cv.put("payload",payload.toString());
                 cv.put("updated_at",row.optLong("updated_at",System.currentTimeMillis()));prepared.add(cv);
             }
-            SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+            SQLiteDatabase db=getWritableDatabase();boolean ownTransaction=!db.inTransaction();if(ownTransaction)db.beginTransaction();
             try {
                 if(replace){db.delete("records",null,null);db.delete("inventory_usage",null,null);}
                 for(ContentValues cv:prepared){
@@ -2687,8 +2687,8 @@ public class MainActivity extends LocalizedActivity {
                         db.insertWithOnConflict("inventory_usage",null,uv,SQLiteDatabase.CONFLICT_REPLACE);
                     }else db.insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
                 }
-                db.setTransactionSuccessful();
-            }finally{db.endTransaction();}
+                if(ownTransaction)db.setTransactionSuccessful();
+            }finally{if(ownTransaction)db.endTransaction();}
             return prepared.size();
         }
 
