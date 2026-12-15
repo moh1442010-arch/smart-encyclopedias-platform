@@ -830,6 +830,7 @@ public class MainActivity extends LocalizedActivity {
         addCard("🧾 6. منصرفات المحل","وجبات العمال، الصيانة، المشتريات والمنصرفات الأخرى",()->openModule("expenses"));
         addCard("♻️ 7. التالف","عدد العيش التالف وسبب التلف",()->openModule("spoilage"));
         addCard("🧮 8. المحاسب والحساب","جمع القطعيات ومراجعة الكاش والديون والتحويلات واليوميات والمنصرفات والتالف",this::showAccounts);
+        addCard("📚 10. دفتر الأستاذ العام","ميزان المراجعة وقائمة الدخل وإدارة الفترات المالية والقيود المرحلة.",this::openBakeryLedger);
         addCard("🏭 9. حساب التشغيل والتكلفة","تكلفة الوقود والدقيق والخميرة والزيت والملح والأكياس، وتقدير هامش الربح",this::showCosting);
         Button backup = button("🗂️ نسخ احتياطي واستعادة البيانات"); backup.setOnClickListener(v->backupRestoreMenu()); content.addView(backup);
         Button guide = button("📘 الدليل الإرشادي الشامل"); guide.setOnClickListener(v->showGuide()); content.addView(guide);
@@ -1786,6 +1787,100 @@ public class MainActivity extends LocalizedActivity {
         return BakeryMath.accountedTotal(cashTotal(),debtTotal(),bankTotal(),distributionDiff(),wages(),expenseTotal(),spoilageValue());
     }
     private String fmt(long n) { return String.format(Locale.US,"%,d",n); }
+
+    private void openBakeryLedger() {
+        base("دفتر الأستاذ العام");
+        content.addView(text("دفتر المخبز مستقل عن دفتر المصنع. كل تقرير هنا يُقرأ من القيود المرحلة فقط.",15));
+        content.addView(button("إدارة الفترات المالية",this::showBakeryPeriods));
+        content.addView(button("ميزان المراجعة حتى تاريخ اليوم المختار",this::showBakeryTrialBalance));
+        content.addView(button("قائمة الدخل للفترة",this::showBakeryIncomeStatement));
+    }
+
+    private void showBakeryPeriods() {
+        base("الفترات المالية");
+        StringBuilder report=new StringBuilder();
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT period_code,start_date,end_date,status FROM financial_periods ORDER BY start_date DESC",null);
+        try {
+            while(c.moveToNext())report.append(c.getString(0)).append(" | ").append(c.getString(1)).append(" → ").append(c.getString(2)).append(" | ").append(c.getString(3)).append("\\n");
+        } finally {c.close();}
+        content.addView(text(report.length()==0?"لا توجد فترات مالية مسجلة.":"الفترات المسجلة\\n"+report,14));
+        content.addView(button("فتح فترة مالية",this::openBakeryPeriodDialog));
+        content.addView(button("إقفال فترة مالية",this::closeBakeryPeriodDialog));
+    }
+
+    private void openBakeryPeriodDialog() {
+        int year=Calendar.getInstance().get(Calendar.YEAR);
+        EditText code=new EditText(this);code.setSingleLine(true);code.setHint("رمز الفترة — FY-"+year);code.setText("FY-"+year);
+        EditText start=new EditText(this);start.setSingleLine(true);start.setHint("تاريخ البداية YYYY-MM-DD");start.setText(String.format(Locale.US,"%04d-01-01",year));
+        EditText end=new EditText(this);end.setSingleLine(true);end.setHint("تاريخ النهاية YYYY-MM-DD");end.setText(String.format(Locale.US,"%04d-12-31",year));
+        LinearLayout fields=new LinearLayout(this);fields.setOrientation(LinearLayout.VERTICAL);fields.setPadding(20,8,20,4);
+        fields.addView(code);fields.addView(start);fields.addView(end);
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("فتح فترة مالية").setView(fields)
+            .setNegativeButton("إلغاء",null).setPositiveButton("فتح",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn->{
+            try {
+                FinancialPeriodService.openAuthorized(store.getWritableDatabase(),code.getText().toString().trim(),
+                    start.getText().toString().trim(),end.getText().toString().trim(),
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                dialog.dismiss();toast("تم فتح الفترة المالية");showBakeryPeriods();
+            } catch(Exception ex){toast("تعذر فتح الفترة: "+ex.getMessage());}
+        }));
+        dialog.show();
+    }
+
+    private void closeBakeryPeriodDialog() {
+        EditText code=new EditText(this);code.setSingleLine(true);code.setHint("رمز الفترة المطلوب إقفالها");
+        LinearLayout fields=new LinearLayout(this);fields.setPadding(20,8,20,4);fields.addView(code);
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("إقفال فترة مالية").setView(fields)
+            .setNegativeButton("إلغاء",null).setPositiveButton("إقفال",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn->{
+            try {
+                FinancialPeriodService.closeAuthorized(store.getWritableDatabase(),code.getText().toString().trim(),
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                dialog.dismiss();toast("تم إقفال الفترة. لن تُقبل قيود جديدة بتاريخ داخلها.");showBakeryPeriods();
+            } catch(Exception ex){toast("تعذر إقفال الفترة: "+ex.getMessage());}
+        }));
+        dialog.show();
+    }
+
+    private void showBakeryTrialBalance() {
+        try {
+            GeneralLedgerReports.TrialBalance report=GeneralLedgerReports.trialBalance(store.getReadableDatabase(),
+                "0001-01-01",day,EnterpriseSession.requireBranchCode());
+            StringBuilder out=new StringBuilder("ميزان المراجعة حتى ").append(day).append("\\n\\n");
+            for(GeneralLedgerReports.Line line:report.lines) {
+                if(line.debitMinor==0&&line.creditMinor==0)continue;
+                out.append(line.code).append(" — ").append(line.nameAr).append("\\nمدين: ").append(fmt(line.debitMinor))
+                    .append(" | دائن: ").append(fmt(line.creditMinor)).append("\\n");
+            }
+            out.append("\\nإجمالي المدين: ").append(fmt(report.debitMinor)).append("\\nإجمالي الدائن: ").append(fmt(report.creditMinor))
+                .append("\\n").append(report.isBalanced()?"الميزان متوازن":"الميزان غير متوازن");
+            new LocalizedAlertDialogBuilder(this).setTitle("ميزان المراجعة").setMessage(out.toString()).setPositiveButton("إغلاق",null).show();
+        } catch(Exception ex){toast("تعذر إعداد ميزان المراجعة: "+ex.getMessage());}
+    }
+
+    private void showBakeryIncomeStatement() {
+        int year=Calendar.getInstance().get(Calendar.YEAR);
+        EditText from=new EditText(this);from.setSingleLine(true);from.setHint("من تاريخ YYYY-MM-DD");from.setText(String.format(Locale.US,"%04d-01-01",year));
+        EditText to=new EditText(this);to.setSingleLine(true);to.setHint("إلى تاريخ YYYY-MM-DD");to.setText(day);
+        LinearLayout fields=new LinearLayout(this);fields.setOrientation(LinearLayout.VERTICAL);fields.setPadding(20,8,20,4);fields.addView(from);fields.addView(to);
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("قائمة الدخل").setView(fields)
+            .setNegativeButton("إلغاء",null).setPositiveButton("عرض",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn->{
+            try {
+                GeneralLedgerReports.IncomeStatement report=GeneralLedgerReports.incomeStatementSummary(store.getReadableDatabase(),
+                    from.getText().toString().trim(),to.getText().toString().trim(),EnterpriseSession.requireBranchCode());
+                StringBuilder out=new StringBuilder("الإيرادات: ").append(fmt(report.revenueMinor))
+                    .append("\\nالمصروفات: ").append(fmt(report.expenseMinor))
+                    .append("\\nصافي الربح: ").append(fmt(report.netProfitMinor)).append("\\n\\n");
+                for(GeneralLedgerReports.Line line:report.lines)if(line.debitMinor!=0||line.creditMinor!=0)
+                    out.append(line.code).append(" — ").append(line.nameAr).append(": مدين ").append(fmt(line.debitMinor))
+                        .append(" / دائن ").append(fmt(line.creditMinor)).append("\\n");
+                dialog.dismiss();new LocalizedAlertDialogBuilder(this).setTitle("نتيجة قائمة الدخل").setMessage(out.toString()).setPositiveButton("إغلاق",null).show();
+            } catch(Exception ex){toast("تعذر إعداد قائمة الدخل: "+ex.getMessage());}
+        }));
+        dialog.show();
+    }
 
     private void showAccounts() {
         try {
