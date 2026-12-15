@@ -4,7 +4,6 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import net.zetetic.database.sqlcipher.SQLiteDatabase;
 import org.json.JSONObject;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -87,7 +86,7 @@ final class BakerySalesLedger {
         db.insertWithOnConflict("bakery_sales_posting_state",null,state,SQLiteDatabase.CONFLICT_REPLACE);
     }
     private static String baseCurrency(SQLiteDatabase db){Cursor c=db.rawQuery("SELECT base_currency FROM company_settings WHERE id=1",null);try{if(!c.moveToFirst()||c.getString(0)==null||c.getString(0).trim().isEmpty())throw new IllegalStateException("عملة المنشأة الأساسية غير معرفة");return c.getString(0);}finally{c.close();}}
-    private static long nonNegative(String raw,String label){if(raw==null||raw.trim().isEmpty())return 0;String v=raw.trim().replace(",","").replace("٬","").replace(" ","");try{long n=new BigDecimal(v).longValueExact();if(n<0)throw new IllegalArgumentException(label+" لا يقبل قيمة سالبة");return n;}catch(NumberFormatException|ArithmeticException ex){throw new IllegalArgumentException(label+" يجب أن يكون عددًا صحيحًا",ex);}}
+    private static long nonNegative(String raw,String label){if(raw==null||raw.trim().isEmpty())return 0;try{long n=LocalizedNumberParser.parseWhole(raw);if(n<0)throw new IllegalArgumentException(label+" لا يقبل قيمة سالبة");return n;}catch(NumberFormatException|ArithmeticException ex){throw new IllegalArgumentException(label+" يجب أن يكون عددًا صحيحًا",ex);}}
     private static long add(long a,long b){if((b>0&&a>Long.MAX_VALUE-b)||(b<0&&a<Long.MIN_VALUE-b))throw new ArithmeticException("تجاوز المبلغ الحد الرقمي");return a+b;}
     private static boolean validDate(String d){if(d==null||!d.matches("\\d{4}-\\d{2}-\\d{2}"))return false;java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.US);f.setLenient(false);java.text.ParsePosition p=new java.text.ParsePosition(0);return f.parse(d,p)!=null&&p.getIndex()==d.length();}
 }
