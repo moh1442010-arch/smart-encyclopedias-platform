@@ -2322,6 +2322,11 @@ public class MainActivity extends LocalizedActivity {
             return new JSONObject();
         }
         void put(String date,String module,JSONObject value) {
+            if ("window".equals(module) || "distribution".equals(module)) {
+                BakerySalesLedger.save(getWritableDatabase(),date,module,value,
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                return;
+            }
             ContentValues cv=new ContentValues(); cv.put("day",date); cv.put("module",module); cv.put("payload",value.toString()); cv.put("updated_at",System.currentTimeMillis());
             getWritableDatabase().insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
         }
@@ -2478,7 +2483,14 @@ public class MainActivity extends LocalizedActivity {
             } finally { db.endTransaction(); }
         }
 
-        void delete(String date,String module) { getWritableDatabase().delete("records","day=? AND module=?",new String[]{date,module}); }
+        void delete(String date,String module) {
+            if ("window".equals(module) || "distribution".equals(module)) {
+                BakerySalesLedger.delete(getWritableDatabase(),date,module,
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                return;
+            }
+            getWritableDatabase().delete("records","day=? AND module=?",new String[]{date,module});
+        }
         boolean has(String date) { Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM records WHERE day=? LIMIT 1",new String[]{date}); try{return c.moveToFirst();}finally{c.close();} }
 
         JSONArray exportAll() throws Exception {
