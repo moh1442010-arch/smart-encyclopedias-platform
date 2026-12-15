@@ -97,7 +97,9 @@ final class BakerySalesLedger {
     }
     static long toMinorUnits(long amount,int minorUnits){
         if(amount<0||minorUnits<0||minorUnits>4)throw new IllegalArgumentException("مبلغ أو دقة عملة غير صحيحة");
-        try{return java.math.BigInteger.valueOf(amount).multiply(java.math.BigInteger.TEN.pow(minorUnits)).longValueExact();}
+        try{java.math.BigInteger scaled=java.math.BigInteger.valueOf(amount).multiply(java.math.BigInteger.TEN.pow(minorUnits));
+            if(scaled.compareTo(java.math.BigInteger.valueOf(Long.MAX_VALUE))>0)throw new ArithmeticException("overflow");
+            return scaled.longValue();}
         catch(ArithmeticException ex){throw new ArithmeticException("تجاوز المبلغ الحد المسموح بعد تحويله إلى الوحدة الصغرى");}
     }
     private static long nonNegative(String raw,String label){if(raw==null||raw.trim().isEmpty())return 0;try{long n=LocalizedNumberParser.parseWhole(raw);if(n<0)throw new IllegalArgumentException(label+" لا يقبل قيمة سالبة");return n;}catch(NumberFormatException|ArithmeticException ex){throw new IllegalArgumentException(label+" يجب أن يكون عددًا صحيحًا",ex);}}
