@@ -122,18 +122,18 @@ public class PartyDirectoryActivity extends LocalizedActivity {
             supplierId[0]=id;currencyCode[0]=partyCurrency("SUPPLIER",id);selected.setText(name+" — "+currencyCode[0]);
         }));
         body.addView(choose);body.addView(selected);
-        EditText item=cell("الصنف"),unit=cell("الوحدة"),qty=cell("الكمية بثلاث خانات عشرية");
+        EditText invoiceNo=cell("رقم فاتورة المورد"),item=cell("الصنف"),unit=cell("الوحدة"),qty=cell("الكمية بثلاث خانات عشرية");
         EditText total=cell("قيمة الفاتورة"),cash=cell("سداد نقدي"),bank=cell("سداد بنكك"),reference=cell("رقم عملية بنكك");
-        addHorizontal(item,unit,qty,total,cash,bank,reference);
+        addHorizontal(invoiceNo,item,unit,qty,total,cash,bank,reference);
         Button save=button("حفظ فاتورة الشراء وترحيلها");save.setOnClickListener(v->{try{
             if(supplierId[0]<=0||currencyCode[0].isEmpty())throw new IllegalArgumentException("اختر المورد أولاً");
             long quantity=quantity(qty),invoiceTotal=amount(total,currencyCode[0]);
             long cashPaid=amount(cash,currencyCode[0]),bankPaid=amount(bank,currencyCode[0]);
-            long invoiceId=BakeryPartyLedger.recordSupplierInvoice(db,supplierId[0],item.getText().toString(),
+            long invoiceId=BakeryPartyLedger.recordSupplierPurchaseInvoice(db,supplierId[0],invoiceNo.getText().toString(),item.getText().toString(),
                 unit.getText().toString(),quantity,invoiceTotal,cashPaid,bankPaid,reference.getText().toString(),
                 currencyCode[0],today(),EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
             toast("تم حفظ فاتورة الشراء وترحيلها. رقم الفاتورة "+invoiceId);
-            item.setText("");unit.setText("");qty.setText("");total.setText("");cash.setText("");bank.setText("");reference.setText("");refreshLists();
+            invoiceNo.setText("");item.setText("");unit.setText("");qty.setText("");total.setText("");cash.setText("");bank.setText("");reference.setText("");refreshLists();
         }catch(Exception e){toast("لم تُحفظ فاتورة الشراء: "+e.getMessage());}});body.addView(save);
     }
 
