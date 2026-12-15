@@ -95,9 +95,11 @@ final class BakeryOperatingLedger {
     }
 
     private static long materialConsumptionCost(SQLiteDatabase db,String date) {
-        JSONObject usage=new JSONObject();
-        Cursor c=db.rawQuery("SELECT material_usage FROM inventory_usage WHERE day=?",new String[]{date});
-        try {if(c.moveToFirst())usage=new JSONObject(c.getString(0));}catch(Exception ex){throw new IllegalStateException("تعذر قراءة استهلاك المواد",ex);}finally{c.close();}
+        JSONObject usage=new JSONObject();long legacyFlour=0;
+        Cursor c=db.rawQuery("SELECT flour_bags,material_usage FROM inventory_usage WHERE day=?",new String[]{date});
+        try {if(c.moveToFirst()){legacyFlour=c.getLong(0);usage=new JSONObject(c.getString(1));}}
+        catch(Exception ex){throw new IllegalStateException("تعذر قراءة استهلاك المواد",ex);}finally{c.close();}
+        if(usage.length()==0&&legacyFlour>0)try{usage.put("دقيق",legacyFlour);}catch(Exception ex){throw new IllegalStateException(ex);}
         if(usage.length()==0)return 0;
         JSONObject stock=record(db,date,"stock");String raw=stock.optString("items_rows","");
         if(raw.trim().isEmpty())throw new IllegalStateException("لا يمكن تقييم استهلاك المواد دون سجل مخزون وأسعار وحدات");
