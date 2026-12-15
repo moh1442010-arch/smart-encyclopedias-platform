@@ -51,6 +51,7 @@ final class EnterpriseSchema {
         // Stores the last posted aggregate for bakery window + distribution sales per day.
         // The operational records and GL journal are committed in the same SQLite transaction.
         db.execSQL("CREATE TABLE IF NOT EXISTS bakery_sales_posting_state (day TEXT PRIMARY KEY NOT NULL, revision INTEGER NOT NULL DEFAULT 0, entry_ref TEXT, cash_minor INTEGER NOT NULL DEFAULT 0 CHECK(cash_minor>=0), bank_minor INTEGER NOT NULL DEFAULT 0 CHECK(bank_minor>=0), receivable_minor INTEGER NOT NULL DEFAULT 0 CHECK(receivable_minor>=0), revenue_minor INTEGER NOT NULL DEFAULT 0 CHECK(revenue_minor>=0), updated_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS bakery_operational_posting_state (day TEXT NOT NULL, module TEXT NOT NULL CHECK(module IN ('cuts','workers','expenses','spoilage')), revision INTEGER NOT NULL DEFAULT 0, entry_ref TEXT, amount_minor INTEGER NOT NULL DEFAULT 0 CHECK(amount_minor>=0), updated_at INTEGER NOT NULL, PRIMARY KEY(day,module))");
 
         db.execSQL("CREATE TABLE IF NOT EXISTS enterprise_audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_ref TEXT NOT NULL, details TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_enterprise_audit_entity ON enterprise_audit_log(entity_type,entity_ref,created_at)");
@@ -76,6 +77,7 @@ final class EnterpriseSchema {
             "('1230','الأعمال تحت التشغيل','Work In Progress','ASSET','DEBIT')," +
             "('2110','أجور مستحقة','Accrued Payroll','LIABILITY','CREDIT')," +
             "('2120','تكاليف صناعية مستحقة','Accrued Factory Overhead','LIABILITY','CREDIT')," +
+            "('2130','مصروفات مستحقة','Accrued Operating Expenses','LIABILITY','CREDIT')," +
             "('5400','خسائر التالف','Spoilage Expense','EXPENSE','DEBIT')");
         db.execSQL("CREATE TABLE IF NOT EXISTS user_roles (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, role_id INTEGER NOT NULL REFERENCES roles(id), branch_id INTEGER NOT NULL REFERENCES branches(id), PRIMARY KEY(user_id,role_id,branch_id))");
         db.execSQL("INSERT OR IGNORE INTO currencies(code,name_ar,name_en,minor_units,active) VALUES('USD','الدولار الأمريكي','US Dollar',2,0),('EUR','اليورو','Euro',2,0),('SAR','الريال السعودي','Saudi Riyal',2,1),('AED','الدرهم الإماراتي','UAE Dirham',2,1)");
