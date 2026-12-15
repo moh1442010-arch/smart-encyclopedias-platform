@@ -302,6 +302,9 @@ public final class UiText {
             "يلزم السماح بالاتصال بأجهزة Bluetooth.\tBluetooth connection permission is required.\n";
         entries +=
             "فواتير مشتريات الموردين\\tSupplier Purchase Invoices\\n" +
+            "سجّل كل فاتورة شراء للمورد الحالي. تُحدّث مديونية المورد ويُرحّل المخزون الخام والسداد داخل معاملة واحدة.\\tRecord each supplier purchase invoice. The payable balance and raw-material inventory journal are updated atomically with payment.\\n" +
+            "اختر المورد أولاً\\tSelect a supplier first\\nحساب الطرف غير متاح\\tParty account is unavailable\\n" +
+            "أدخل مبلغ السداد\\tEnter the payment amount\\n" +
             "سجّل المورد مرة واحدة. ثم استخدمه في فواتير الشراء وسداد المديونية.\\tRegister each supplier once, then use the account for purchase invoices and payments.\\n" +
             "اختر المورد\\tSelect Supplier\\nلم يتم اختيار مورد\\tNo supplier selected\\n" +
             "رقم فاتورة المورد\\tSupplier Invoice Number\\nالكمية بثلاث خانات عشرية\\tQuantity (3 decimal places)\\n" +
