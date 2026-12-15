@@ -59,7 +59,7 @@ public class PartyDirectoryActivity extends LocalizedActivity {
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Button print=button("🖨️ طباعة سجل العملاء والموردين والحسابات");print.setOnClickListener(v->printDirectory());root.addView(print);
         setContentView(root);
-        customersSection();suppliersSection();bankAccountsSection();exchangeRatesSection();
+        customersSection();suppliersSection();customerReceiptsSection();supplierPaymentsSection();bankAccountsSection();exchangeRatesSection();
     }
 
     private void customersSection(){
@@ -113,15 +113,59 @@ public class PartyDirectoryActivity extends LocalizedActivity {
         list("SELECT bank_name||' | '||account_name||' | '||currency_code||' | IBAN: '||CASE WHEN iban='' THEN 'غير مدخل' ELSE iban END FROM company_bank_accounts WHERE active=1 ORDER BY currency_code");
     }
 
-    private void insertPartyPayment(String type,long id,String direction,long amount,String method,String currency,String reference){
-        String date=today(),actor=EnterpriseSession.requireUsername(),branch=EnterpriseSession.requireBranchCode();
-        db.beginTransaction();
-        try{
-            ContentValues v=new ContentValues();v.put("party_type",type);v.put("party_id",id);v.put("direction",direction);v.put("payment_date",date);v.put("amount_minor",amount);v.put("method",method);v.put("currency_code",currency);v.put("reference",reference);v.put("created_at",System.currentTimeMillis());
-            long paymentId=db.insertOrThrow("party_payments",null,v);
-            BakeryPartyLedger.postPartyPayment(db,paymentId,type,direction,amount,method,currency,date,actor,branch);
-            db.setTransactionSuccessful();
-        }finally{db.endTransaction();}
+    private void customerReceiptsSection(){
+        heading("تحصيل مديونيات العملاء");
+        body.addView(note("اختر العميل المسجل. يُخصم التحصيل من رصيده ويُرحّل إلى الصندوق أو البنك والأستاذ العام في معاملة واحدة."));
+        final long[] partyId={0};final String[] partyCurrency={""};
+        TextView selected=note("لم يتم اختيار عميل");
+        Button choose=button("اختيار العميل");choose.setOnClickListener(v->PartyDirectory.showCustomerPicker(this,(id,name)->{
+            partyId[0]=id;partyCurrency[0]=partyCurrency("CUSTOMER",id);selected.setText(name+" — "+partyCurrency[0]);
+        }));
+        body.addView(choose);body.addView(selected);
+        EditText amount=cell("مبلغ التحصيل"),reference=cell("رقم عملية بنكك عند التحويل");
+        Spinner method=paymentMethodSpinner();addHorizontal(amount,method,reference);
+        Button save=button("حفظ التحصيل وترحيله");save.setOnClickListener(v->{try{
+            if(partyId[0]<=0||partyCurrency[0].isEmpty())throw new IllegalArgumentException("اختر العميل أولاً");
+            long value=amount(amount,partyCurrency[0]);if(value<=0)throw new IllegalArgumentException("أدخل مبلغ التحصيل");
+            long id=insertPartyPayment("CUSTOMER",partyId[0],"RECEIPT",value,methodValue(method),partyCurrency[0],reference.getText().toString());
+            toast("تم حفظ التحصيل وترحيله. رقم العملية "+id);amount.setText("");reference.setText("");refreshLists();
+        }catch(Exception e){toast("لم يُحفظ التحصيل: "+e.getMessage());}});body.addView(save);
+    }
+
+    private void supplierPaymentsSection(){
+        heading("سداد مستحقات الموردين");
+        body.addView(note("اختر المورد المسجل. يُخصم السداد من رصيده ويُرحّل إلى الصندوق أو البنك والأستاذ العام في معاملة واحدة."));
+        final long[] partyId={0};final String[] partyCurrency={""};
+        TextView selected=note("لم يتم اختيار مورد");
+        Button choose=button("اختيار المورد");choose.setOnClickListener(v->PartyDirectory.showSupplierPicker(this,(id,name)->{
+            partyId[0]=id;partyCurrency[0]=partyCurrency("SUPPLIER",id);selected.setText(name+" — "+partyCurrency[0]);
+        }));
+        body.addView(choose);body.addView(selected);
+        EditText amount=cell("مبلغ السداد"),reference=cell("رقم عملية بنكك عند التحويل");
+        Spinner method=paymentMethodSpinner();addHorizontal(amount,method,reference);
+        Button save=button("حفظ سداد المورد وترحيله");save.setOnClickListener(v->{try{
+            if(partyId[0]<=0||partyCurrency[0].isEmpty())throw new IllegalArgumentException("اختر المورد أولاً");
+            long value=amount(amount,partyCurrency[0]);if(value<=0)throw new IllegalArgumentException("أدخل مبلغ السداد");
+            long id=insertPartyPayment("SUPPLIER",partyId[0],"PAYMENT",value,methodValue(method),partyCurrency[0],reference.getText().toString());
+            toast("تم حفظ سداد المورد وترحيله. رقم العملية "+id);amount.setText("");reference.setText("");refreshLists();
+        }catch(Exception e){toast("لم يُحفظ سداد المورد: "+e.getMessage());}});body.addView(save);
+    }
+
+    private String partyCurrency(String type,long id){
+        String table="CUSTOMER".equals(type)?"customers":"suppliers";
+        Cursor c=db.rawQuery("SELECT currency_code FROM "+table+" WHERE id=? AND active=1",new String[]{String.valueOf(id)});
+        try{if(!c.moveToFirst())throw new IllegalArgumentException("حساب الطرف غير متاح");return c.getString(0);}
+        finally{c.close();}
+    }
+    private Spinner paymentMethodSpinner(){
+        Spinner spinner=new Spinner(this);
+        ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{"نقدي","بنكك / تحويل بنكي"});
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(adapter);return spinner;
+    }
+    private String methodValue(Spinner spinner){return spinner.getSelectedItemPosition()==1?"BANKAK":"CASH";}
+    private long insertPartyPayment(String type,long id,String direction,long amount,String method,String currency,String reference){
+        return BakeryPartyLedger.recordSettlement(db,id,type,direction,amount,method,currency,reference,today(),
+            EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
     }
     private void exchangeRatesSection(){
         heading("أسعار الصرف المؤرخة");
