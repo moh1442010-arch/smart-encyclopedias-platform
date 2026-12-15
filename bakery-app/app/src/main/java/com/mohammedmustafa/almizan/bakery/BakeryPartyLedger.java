@@ -30,7 +30,7 @@ final class BakeryPartyLedger {
     static long recordSettlement(SQLiteDatabase db,long partyId,String partyType,String direction,
                                   long amount,String method,String currency,String reference,String date,
                                   String actor,String branch) {
-        if(db==null||partyId<=0||amount<=0||date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))
+        if(db==null||partyId<=0||amount<=0||currency==null||currency.trim().isEmpty()||date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))
             throw new IllegalArgumentException("بيانات التسوية غير مكتملة");
         if(!("CUSTOMER".equals(partyType)&&"RECEIPT".equals(direction))&&
            !("SUPPLIER".equals(partyType)&&"PAYMENT".equals(direction)))
