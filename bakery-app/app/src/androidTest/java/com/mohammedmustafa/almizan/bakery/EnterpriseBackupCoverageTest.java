@@ -62,12 +62,18 @@ public class EnterpriseBackupCoverageTest {
             depreciation.put("accumulated_minor",20000);depreciation.put("journal_ref","DEP-BACKUP");
             depreciation.put("posted_at",System.currentTimeMillis());db.insertOrThrow("depreciation_entries",null,depreciation);
 
+            ContentValues posting=new ContentValues();posting.put("day","2026-04-15");posting.put("module","workers");
+            posting.put("revision",2);posting.put("entry_ref","BAK-OPS-WORKERS-20260415-R2");
+            posting.put("amount_minor",105000);posting.put("updated_at",System.currentTimeMillis());
+            db.insertOrThrow("bakery_operational_posting_state",null,posting);
+
             JSONObject snapshot=PartyDirectoryBackup.export(db);
             PartyDirectoryBackup.validate(snapshot);
             assertTrue(snapshot.getJSONObject("tables").has("payroll_items"));
             assertTrue(snapshot.getJSONObject("tables").has("fixed_assets"));
             assertTrue(snapshot.getJSONObject("tables").has("tax_rules"));
             assertTrue(snapshot.getJSONObject("tables").has("countries"));
+            assertTrue(snapshot.getJSONObject("tables").has("bakery_operational_posting_state"));
 
             ContentValues changed=new ContentValues();changed.put("business_name","Changed");
             db.update("company_settings",changed,"id=1",null);
@@ -77,6 +83,7 @@ public class EnterpriseBackupCoverageTest {
             db.delete("payroll_periods",null,null);
             db.delete("employees",null,null);
             db.delete("tax_rules",null,null);
+            db.delete("bakery_operational_posting_state",null,null);
 
             PartyDirectoryBackup.restore(db,snapshot);
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM company_settings WHERE business_name='مخبز الاختبار'"));
@@ -85,6 +92,7 @@ public class EnterpriseBackupCoverageTest {
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM payroll_items WHERE net_minor=105000"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM fixed_assets WHERE asset_code='AST-BACKUP'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM depreciation_entries WHERE journal_ref='DEP-BACKUP'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM bakery_operational_posting_state WHERE entry_ref='BAK-OPS-WORKERS-20260415-R2'"));
         } finally {
             db.close();
             new File(file.getAbsolutePath()+"-wal").delete();
