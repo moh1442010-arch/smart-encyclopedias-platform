@@ -10,7 +10,7 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase;
  * UI workflows and posting services must be added before these tables are presented as complete features.
  */
 final class EnterpriseSchema {
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     private EnterpriseSchema() {}
 
     static void ensure(SQLiteDatabase db) {
