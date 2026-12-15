@@ -1,0 +1,101 @@
+package com.mohammedmustafa.almizan.bakery;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import net.zetetic.database.sqlcipher.SQLiteDatabase;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class EnterpriseBackupCoverageTest {
+    @Test public void backupRestorePreservesPayrollAssetsTaxesAndCompanySettings() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SecureDatabase.initialize(context);
+        File file=new File(context.getDatabasePath("enterprise-backup-test.db").getParentFile(),
+            "enterprise-backup-"+System.nanoTime()+".db");
+        SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(file,"enterprise-backup-test-key".getBytes(StandardCharsets.UTF_8),null,null);
+        try {
+            db.execSQL("PRAGMA foreign_keys=ON");
+            EnterpriseSchema.ensure(db);
+            ContentValues settings=new ContentValues();settings.put("business_name","مخبز الاختبار");
+            db.update("company_settings",settings,"id=1",null);
+
+            ContentValues tax=new ContentValues();
+            tax.put("country_code","SD");tax.put("tax_code","TEST");tax.put("name","Test tax");
+            tax.put("rate_num",5);tax.put("rate_den",100);tax.put("inclusive",0);
+            tax.put("exempt_category","");tax.put("effective_from","2026-01-01");tax.put("active",1);
+            db.insertOrThrow("tax_rules",null,tax);
+
+            ContentValues employee=new ContentValues();
+            employee.put("employee_code","EMP-BACKUP");employee.put("full_name","موظف الاختبار");
+            employee.put("phone","");employee.put("job_title","عامل");employee.put("hire_date","2026-01-01");
+            employee.put("base_salary_minor",100000);employee.put("currency_code","SDG");
+            employee.put("branch_id",scalar(db,"SELECT id FROM branches WHERE branch_code='MAIN'"));
+            employee.put("active",1);employee.put("notes","");employee.put("created_at",System.currentTimeMillis());
+            long employeeId=db.insertOrThrow("employees",null,employee);
+
+            ContentValues payroll=new ContentValues();
+            payroll.put("period_code","PAY-BACKUP");payroll.put("start_date","2026-04-01");
+            payroll.put("end_date","2026-04-30");payroll.put("status","APPROVED");
+            payroll.put("currency_code","SDG");payroll.put("branch_id",scalar(db,"SELECT id FROM branches WHERE branch_code='MAIN'"));
+            payroll.put("created_at",System.currentTimeMillis());
+            long payrollId=db.insertOrThrow("payroll_periods",null,payroll);
+            ContentValues item=new ContentValues();item.put("period_id",payrollId);item.put("employee_id",employeeId);
+            item.put("basic_minor",100000);item.put("additions_minor",5000);item.put("deductions_minor",0);
+            item.put("net_minor",105000);item.put("paid_minor",0);db.insertOrThrow("payroll_items",null,item);
+
+            ContentValues asset=new ContentValues();asset.put("asset_code","AST-BACKUP");asset.put("name","فرن اختبار");
+            asset.put("acquisition_date","2026-01-01");asset.put("cost_minor",1200000);asset.put("residual_minor",0);
+            asset.put("useful_life_months",60);asset.put("depreciation_method","STRAIGHT_LINE");asset.put("currency_code","SDG");
+            asset.put("branch_id",scalar(db,"SELECT id FROM branches WHERE branch_code='MAIN'"));
+            asset.put("status","ACTIVE");asset.put("accumulated_depreciation_minor",20000);asset.put("created_at",System.currentTimeMillis());
+            long assetId=db.insertOrThrow("fixed_assets",null,asset);
+            ContentValues depreciation=new ContentValues();depreciation.put("asset_id",assetId);
+            depreciation.put("period_code","2026-04");depreciation.put("amount_minor",20000);
+            depreciation.put("accumulated_minor",20000);depreciation.put("journal_ref","DEP-BACKUP");
+            depreciation.put("posted_at",System.currentTimeMillis());db.insertOrThrow("depreciation_entries",null,depreciation);
+
+            JSONObject snapshot=PartyDirectoryBackup.export(db);
+            PartyDirectoryBackup.validate(snapshot);
+            assertTrue(snapshot.getJSONObject("tables").has("payroll_items"));
+            assertTrue(snapshot.getJSONObject("tables").has("fixed_assets"));
+            assertTrue(snapshot.getJSONObject("tables").has("tax_rules"));
+            assertTrue(snapshot.getJSONObject("tables").has("countries"));
+
+            ContentValues changed=new ContentValues();changed.put("business_name","Changed");
+            db.update("company_settings",changed,"id=1",null);
+            db.delete("depreciation_entries",null,null);
+            db.delete("fixed_assets",null,null);
+            db.delete("payroll_items",null,null);
+            db.delete("payroll_periods",null,null);
+            db.delete("employees",null,null);
+            db.delete("tax_rules",null,null);
+
+            PartyDirectoryBackup.restore(db,snapshot);
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM company_settings WHERE business_name='مخبز الاختبار'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM tax_rules WHERE tax_code='TEST'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM employees WHERE employee_code='EMP-BACKUP'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM payroll_items WHERE net_minor=105000"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM fixed_assets WHERE asset_code='AST-BACKUP'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM depreciation_entries WHERE journal_ref='DEP-BACKUP'"));
+        } finally {
+            db.close();
+            new File(file.getAbsolutePath()+"-wal").delete();
+            new File(file.getAbsolutePath()+"-shm").delete();
+            file.delete();
+        }
+    }
+
+    private long scalar(SQLiteDatabase db,String sql) {
+        Cursor c=db.rawQuery(sql,null);
+        try { assertTrue(c.moveToFirst());return c.getLong(0); }
+        finally { c.close(); }
+    }
+}
