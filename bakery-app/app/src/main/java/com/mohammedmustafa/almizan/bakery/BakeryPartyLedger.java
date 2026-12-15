@@ -45,6 +45,68 @@ final class BakeryPartyLedger {
         } finally {if(own)db.endTransaction();}
     }
 
+    static long recordSupplierPurchaseInvoice(SQLiteDatabase db,long supplierId,String invoiceNo,String item,
+                                               String unit,long quantityMilli,long total,long cash,long bank,
+                                               String bankReference,String currency,String date,String actor,String branch) {
+        if(db==null||supplierId<=0||invoiceNo==null||invoiceNo.trim().isEmpty()||item==null||item.trim().isEmpty()||
+           unit==null||unit.trim().isEmpty()||quantityMilli<=0||total<=0||cash<0||bank<0||cash>total||bank>total-cash||
+           currency==null||currency.trim().isEmpty()||date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))
+            throw new IllegalArgumentException("بيانات فاتورة الشراء غير مكتملة أو غير متوازنة");
+        if((bank>0&&(bankReference==null||bankReference.trim().isEmpty()))||(bank==0&&bankReference!=null&&!bankReference.trim().isEmpty()))
+            throw new IllegalArgumentException("راجع رقم عملية بنكك مع وسيلة السداد");
+        boolean own=!db.inTransaction();if(own)db.beginTransaction();
+        try {
+            long balance;String supplierCurrency;
+            Cursor c=db.rawQuery("SELECT opening_balance_minor,currency_code FROM suppliers WHERE id=? AND active=1",
+                new String[]{String.valueOf(supplierId)});
+            try{if(!c.moveToFirst())throw new IllegalArgumentException("المورد غير موجود أو غير نشط");balance=c.getLong(0);supplierCurrency=c.getString(1);}
+            finally{c.close();}
+            if(!currency.equals(supplierCurrency))throw new IllegalArgumentException("عملة الفاتورة يجب أن تطابق عملة المورد");
+            long debt=total-cash-bank;
+            if(balance<0||debt>Long.MAX_VALUE-balance)throw new ArithmeticException("تجاوز رصيد المورد الحد الرقمي");
+            PermissionService.requirePermission(db,actor,branch,"PURCHASE_CREATE");
+            Cursor branchCursor=db.rawQuery("SELECT id FROM branches WHERE branch_code=? AND active=1",new String[]{branch});
+            long branchId;try{if(!branchCursor.moveToFirst())throw new IllegalStateException("فرع العملية غير موجود");branchId=branchCursor.getLong(0);}finally{branchCursor.close();}
+            long[] fx=rateToBase(db,currency,date);
+            long paid=cash+bank;
+            String status=paid==0?"POSTED":paid==total?"PAID":"PART_PAID";
+            ContentValues invoice=new ContentValues();invoice.put("invoice_no",invoiceNo.trim());invoice.put("supplier_id",supplierId);
+            invoice.put("branch_id",branchId);invoice.put("invoice_date",date);invoice.putNull("due_date");
+            invoice.put("currency_code",currency);invoice.put("fx_rate_num",fx[0]);invoice.put("fx_rate_den",fx[1]);
+            invoice.put("subtotal_minor",total);invoice.put("tax_minor",0);invoice.put("total_minor",total);
+            invoice.put("paid_minor",paid);invoice.put("status",status);invoice.put("notes","");invoice.put("created_at",System.currentTimeMillis());
+            long invoiceId=db.insertOrThrow("purchase_invoices",null,invoice);
+            long unitCost=exact(BigInteger.valueOf(total).multiply(BigInteger.valueOf(1000))
+                .add(BigInteger.valueOf(quantityMilli/2)).divide(BigInteger.valueOf(quantityMilli)));
+            ContentValues line=new ContentValues();line.put("invoice_id",invoiceId);line.put("item_name",item.trim());
+            line.put("unit",unit.trim());line.put("quantity_milli",quantityMilli);line.put("unit_cost_minor",unitCost);
+            line.put("line_total_minor",total);line.putNull("inventory_item_id");line.put("created_at",System.currentTimeMillis());
+            db.insertOrThrow("purchase_lines",null,line);
+            ContentValues supplierUpdate=new ContentValues();supplierUpdate.put("opening_balance_minor",balance+debt);
+            if(db.update("suppliers",supplierUpdate,"id=? AND opening_balance_minor=?",
+                new String[]{String.valueOf(supplierId),String.valueOf(balance)})!=1)
+                throw new IllegalStateException("تغير رصيد المورد أثناء حفظ الفاتورة؛ أعد المحاولة");
+            postPurchaseInvoice(db,invoiceId,invoiceNo.trim(),date,total,cash,bank,debt,currency,actor,branch);
+            if(own)db.setTransactionSuccessful();
+            return invoiceId;
+        } finally {if(own)db.endTransaction();}
+    }
+
+    private static void postPurchaseInvoice(SQLiteDatabase db,long invoiceId,String invoiceNo,String date,long total,
+                                            long cash,long bank,long debt,String currency,String actor,String branch) {
+        if(total<=0||cash<0||bank<0||debt<0||cash>total||bank>total-cash||debt!=total-cash-bank)
+            throw new IllegalArgumentException("مبالغ فاتورة الشراء غير متوازنة");
+        long[] fx=rateToBase(db,currency,date);List<GeneralLedger.Line> lines=new ArrayList<>();
+        lines.add(new GeneralLedger.Line("1210",branch,currency,total,0,fx[0],fx[1]));
+        if(cash>0)lines.add(new GeneralLedger.Line("1000",branch,currency,0,cash,fx[0],fx[1]));
+        if(bank>0)lines.add(new GeneralLedger.Line("1010",branch,currency,0,bank,fx[0],fx[1]));
+        if(debt>0)lines.add(new GeneralLedger.Line("2000",branch,currency,0,debt,fx[0],fx[1]));
+        String id=String.valueOf(invoiceId);
+        GeneralLedger.postAuthorized(db,new GeneralLedger.Entry("SUP-PUR-"+invoiceId,
+            "فاتورة شراء "+invoiceNo+" من مورد",date,"SUPPLIER_PURCHASE_INVOICE",id,
+            "supplier-purchase-invoice:"+id,actor,lines),actor);
+    }
+
     static void postSupplierInvoice(SQLiteDatabase db,long invoiceId,String date,long total,
                                     long cash,long bank,long debt,String currency,
                                     String actor,String branch) {
