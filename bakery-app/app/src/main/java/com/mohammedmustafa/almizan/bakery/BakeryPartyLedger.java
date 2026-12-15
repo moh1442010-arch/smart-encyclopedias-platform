@@ -17,7 +17,7 @@ final class BakeryPartyLedger {
             throw new IllegalArgumentException("بيانات فاتورة المورد غير متوازنة");
         long[] fx=rateToBase(db,currency,date);
         List<GeneralLedger.Line> lines=new ArrayList<>();
-        lines.add(new GeneralLedger.Line("1200",branch,currency,total,0,fx[0],fx[1]));
+        lines.add(new GeneralLedger.Line("1210",branch,currency,total,0,fx[0],fx[1]));
         if(cash>0)lines.add(new GeneralLedger.Line("1000",branch,currency,0,cash,fx[0],fx[1]));
         if(bank>0)lines.add(new GeneralLedger.Line("1010",branch,currency,0,bank,fx[0],fx[1]));
         if(debt>0)lines.add(new GeneralLedger.Line("2000",branch,currency,0,debt,fx[0],fx[1]));
