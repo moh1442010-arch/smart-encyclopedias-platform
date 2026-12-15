@@ -59,6 +59,7 @@ public class BakeryOperatingLedgerTest {
             assertEquals(900,scalar(db,"SELECT amount_minor FROM bakery_operational_posting_state WHERE module='workers'"));
 
             FinancialPeriodService.closeAuthorized(db,"FY-OPS","owner","MAIN");
+            putRecord(db,"expenses","{\"meals\":\"150\",\"maintenance\":\"200\",\"purchases\":\"0\",\"rows\":\"ماء | 50\"}");
             boolean closedBlocked=false;
             try { BakeryOperatingLedger.syncDaily(db,"2026-04-15","expenses","owner","MAIN"); }
             catch(IllegalStateException expected) { closedBlocked=true; }
