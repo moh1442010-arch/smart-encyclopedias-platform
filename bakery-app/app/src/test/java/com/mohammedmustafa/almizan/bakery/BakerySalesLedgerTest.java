@@ -37,5 +37,13 @@ public class BakerySalesLedgerTest {
         BakerySalesLedger.distributionTotals("عميل | 1 | 10 | 0 |  | 0 | -1 | 7");
     }
     @Test(expected=IllegalArgumentException.class) public void rejectsBankTransferWithoutReference() throws Exception {JSONObject w=new JSONObject();w.put("bank_transfers","200|");BakerySalesLedger.summarize(w,new JSONObject());}
+    @Test public void scalesWholeCurrencyAmountsToMinorUnits() {
+        assertEquals(12500L,BakerySalesLedger.toMinorUnits(125,2));
+        assertEquals(125000L,BakerySalesLedger.toMinorUnits(125,3));
+        assertEquals(125L,BakerySalesLedger.toMinorUnits(125,0));
+    }
+    @Test(expected=ArithmeticException.class) public void rejectsMinorUnitOverflow() {
+        BakerySalesLedger.toMinorUnits(Long.MAX_VALUE,2);
+    }
     @Test public void duplicateAggregateIsRecognized() {assertTrue(new BakerySalesLedger.Totals(1,2,3).same(new BakerySalesLedger.Totals(1,2,3)));assertFalse(new BakerySalesLedger.Totals(1,2,3).same(new BakerySalesLedger.Totals(1,2,4)));}
 }
