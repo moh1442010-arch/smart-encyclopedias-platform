@@ -90,6 +90,17 @@ final class PartyDirectoryBackup {
         }
     }
 
+
+    private static void clearSelfReferencingTable(SQLiteDatabase db,String table,String idColumn,String parentColumn){
+        long remaining;
+        do{
+            int removed=db.delete(table,idColumn+" NOT IN (SELECT "+parentColumn+" FROM "+table+" WHERE "+parentColumn+" IS NOT NULL)",null);
+            Cursor c=db.rawQuery("SELECT COUNT(*) FROM "+table,null);
+            try{remaining=c.moveToFirst()?c.getLong(0):0;}finally{c.close();}
+            if(remaining>0&&removed==0)throw new IllegalStateException("Cannot safely clear referenced rows from "+table);
+        }while(remaining>0);
+    }
+
     private static void restoreLookupRows(SQLiteDatabase db,JSONObject tables,String table)throws Exception{
         JSONArray rows=tables.optJSONArray(table);if(rows==null)return;
         String key="currencies".equals(table)?"code":"id";
@@ -108,7 +119,13 @@ final class PartyDirectoryBackup {
         boolean own=!db.inTransaction();if(own)db.beginTransaction();
         try{
             JSONObject tables=root.getJSONObject("tables");
-            for(int i=TABLES.length-1;i>=0;i--){if(root.optInt("schema_version")==1&&i>=10)continue;if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i]))continue;db.delete(TABLES[i],null,null);}
+            for(int i=TABLES.length-1;i>=0;i--){
+                if(root.optInt("schema_version")==1&&i>=10)continue;
+                if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i]))continue;
+                if("chart_of_accounts".equals(TABLES[i]))clearSelfReferencingTable(db,"chart_of_accounts","id","parent_id");
+                else if("gl_journal_entries".equals(TABLES[i]))clearSelfReferencingTable(db,"gl_journal_entries","id","reversal_of");
+                else db.delete(TABLES[i],null,null);
+            }
             for(String lookup:new String[]{"currencies","branches"})restoreLookupRows(db,tables,lookup);
             for(int i=0;i<TABLES.length;i++){
                 if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i]))continue;
