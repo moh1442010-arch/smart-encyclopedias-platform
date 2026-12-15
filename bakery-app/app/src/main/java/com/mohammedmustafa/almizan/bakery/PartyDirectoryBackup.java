@@ -81,6 +81,7 @@ final class PartyDirectoryBackup {
                 if(i==10){if(row.optString("code").length()!=3||row.getInt("minor_units")<0||row.getInt("minor_units")>4)throw new IllegalArgumentException("Invalid currency metadata");}
                 else if(i==16){if(row.optString("key").trim().isEmpty()||row.optString("operation").trim().isEmpty())throw new IllegalArgumentException("Invalid idempotency key");}
                 else if(i==17){if(row.optString("day").trim().isEmpty()||row.getLong("revision")<0||row.getLong("revenue_minor")<0)throw new IllegalArgumentException("Invalid bakery posting state");}
+                else if(i==20){if(row.optString("code").trim().isEmpty()||row.optString("code").length()!=2)throw new IllegalArgumentException("Invalid country metadata");}
                 else {long id=row.getLong("id");if(id<=0)throw new IllegalArgumentException("Invalid party or ledger record ID");}
                 if("branches".equals(TABLES[i])&&row.optString("branch_code").trim().isEmpty())throw new IllegalArgumentException("Invalid branch");
                 if("financial_periods".equals(TABLES[i])&&!Arrays.asList("OPEN","CLOSING","CLOSED").contains(row.optString("status")))throw new IllegalArgumentException("Invalid financial period status");
@@ -111,7 +112,7 @@ final class PartyDirectoryBackup {
 
     private static void restoreLookupRows(SQLiteDatabase db,JSONObject tables,String table)throws Exception{
         JSONArray rows=tables.optJSONArray(table);if(rows==null)return;
-        String key="currencies".equals(table)?"code":"id";
+        String key=("currencies".equals(table)||"countries".equals(table))?"code":"id";
         for(int n=0;n<rows.length();n++){
             JSONObject row=rows.getJSONObject(n);ContentValues v=new ContentValues();
             java.util.Iterator<String> it=row.keys();while(it.hasNext()){String col=it.next();Object value=row.get(col);
