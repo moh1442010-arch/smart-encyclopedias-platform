@@ -59,7 +59,7 @@ public class PartyDirectoryActivity extends LocalizedActivity {
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Button print=button("🖨️ طباعة سجل العملاء والموردين والحسابات");print.setOnClickListener(v->printDirectory());root.addView(print);
         setContentView(root);
-        customersSection();suppliersSection();customerReceiptsSection();supplierPaymentsSection();bankAccountsSection();exchangeRatesSection();
+        customersSection();suppliersSection();supplierPaymentsSection();bankAccountsSection();exchangeRatesSection();
     }
 
     private void customersSection(){
@@ -111,25 +111,6 @@ public class PartyDirectoryActivity extends LocalizedActivity {
             toast("تم حفظ حساب الاستقبال.");account.setText("");bank.setText("");iban.setText("");swift.setText("");number.setText("");refreshLists();
         }catch(Exception e){toast("لم يُحفظ الحساب: "+e.getMessage());}});body.addView(save);
         list("SELECT bank_name||' | '||account_name||' | '||currency_code||' | IBAN: '||CASE WHEN iban='' THEN 'غير مدخل' ELSE iban END FROM company_bank_accounts WHERE active=1 ORDER BY currency_code");
-    }
-
-    private void customerReceiptsSection(){
-        heading("تحصيل مديونيات العملاء");
-        body.addView(note("اختر العميل المسجل. يُخصم التحصيل من رصيده ويُرحّل إلى الصندوق أو البنك والأستاذ العام في معاملة واحدة."));
-        final long[] partyId={0};final String[] partyCurrency={""};
-        TextView selected=note("لم يتم اختيار عميل");
-        Button choose=button("اختيار العميل");choose.setOnClickListener(v->PartyDirectory.showCustomerPicker(this,(id,name)->{
-            partyId[0]=id;partyCurrency[0]=partyCurrency("CUSTOMER",id);selected.setText(name+" — "+partyCurrency[0]);
-        }));
-        body.addView(choose);body.addView(selected);
-        EditText amount=cell("مبلغ التحصيل"),reference=cell("رقم عملية بنكك عند التحويل");
-        Spinner method=paymentMethodSpinner();addHorizontal(amount,method,reference);
-        Button save=button("حفظ التحصيل وترحيله");save.setOnClickListener(v->{try{
-            if(partyId[0]<=0||partyCurrency[0].isEmpty())throw new IllegalArgumentException("اختر العميل أولاً");
-            long value=amount(amount,partyCurrency[0]);if(value<=0)throw new IllegalArgumentException("أدخل مبلغ التحصيل");
-            long id=insertPartyPayment("CUSTOMER",partyId[0],"RECEIPT",value,methodValue(method),partyCurrency[0],reference.getText().toString());
-            toast("تم حفظ التحصيل وترحيله. رقم العملية "+id);amount.setText("");reference.setText("");refreshLists();
-        }catch(Exception e){toast("لم يُحفظ التحصيل: "+e.getMessage());}});body.addView(save);
     }
 
     private void supplierPaymentsSection(){
