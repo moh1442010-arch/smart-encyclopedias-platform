@@ -25,6 +25,9 @@ public class BakerySalesLedgerDatabaseTest {
         file=new File(context.getDatabasePath("bakery-ledger-test.db").getParentFile(),"bakery-ledger-test-"+System.nanoTime()+".db");
         db=SQLiteDatabase.openOrCreateDatabase(file,"ledger-test-key".getBytes(StandardCharsets.UTF_8),null,null);
         db.execSQL("PRAGMA foreign_keys=ON");
+        // Match the operational table created by MainActivity.Store.onCreate().
+        db.execSQL("CREATE TABLE records (day TEXT NOT NULL, module TEXT NOT NULL, payload TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(day,module))");
+        db.execSQL("CREATE TABLE inventory_usage (day TEXT PRIMARY KEY NOT NULL, flour_bags INTEGER NOT NULL DEFAULT 0, material_usage TEXT NOT NULL DEFAULT '{}')");
         EnterpriseSchema.ensure(db);
         ContentValues owner=new ContentValues();
         owner.put("username","owner");owner.put("display_name","Owner");owner.put("pin_salt",new byte[16]);
