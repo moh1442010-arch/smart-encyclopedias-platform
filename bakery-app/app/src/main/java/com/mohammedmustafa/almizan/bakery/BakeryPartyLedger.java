@@ -89,6 +89,10 @@ final class BakeryPartyLedger {
                 new String[]{String.valueOf(supplierId),String.valueOf(balance)})!=1)
                 throw new IllegalStateException("تغير رصيد المورد أثناء حفظ الفاتورة؛ أعد المحاولة");
             postPurchaseInvoice(db,invoiceId,invoiceNo.trim(),date,total,cash,bank,debt,currency,actor,branch);
+            if(cash>0)insertSupplierPaymentRecord(db,supplierId,invoiceId,date,cash,currency,"CASH","",
+                branchId,"SUP-PUR-"+invoiceId+"-CASH");
+            if(bank>0)insertSupplierPaymentRecord(db,supplierId,invoiceId,date,bank,currency,"BANKAK",bankReference.trim(),
+                branchId,"SUP-PUR-"+invoiceId+"-BANK");
             if(own)db.setTransactionSuccessful();
             return invoiceId;
         } finally {if(own)db.endTransaction();}
@@ -167,6 +171,16 @@ final class BakeryPartyLedger {
             if(own)db.setTransactionSuccessful();
             return paymentId;
         } finally {if(own)db.endTransaction();}
+    }
+
+    private static void insertSupplierPaymentRecord(SQLiteDatabase db,long supplierId,long invoiceId,String date,
+                                                     long amount,String currency,String method,String reference,
+                                                     long branchId,String journalRef) {
+        ContentValues payment=new ContentValues();payment.put("supplier_id",supplierId);payment.put("invoice_id",invoiceId);
+        payment.put("payment_date",date);payment.put("amount_minor",amount);payment.put("currency_code",currency);
+        payment.put("method",method);payment.put("reference",reference);payment.put("branch_id",branchId);
+        payment.put("journal_ref",journalRef);payment.put("created_at",System.currentTimeMillis());
+        db.insertOrThrow("supplier_payments",null,payment);
     }
 
     private static void allocateSupplierPayment(SQLiteDatabase db,long paymentId,long supplierId,long amount,
