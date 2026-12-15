@@ -83,7 +83,7 @@ public class PartyDirectoryActivity extends LocalizedActivity {
 
     private void suppliersSection(){
         heading("الموردون الأساسيون");
-        body.addView(note("سجّل المورد مرة واحدة. الصنف والوحدة حقول افتراضية تساعد في الفواتير اللاحقة."));
+        body.addView(note("سجّل المورد مرة واحدة. ثم استخدمه في فواتير الشراء وسداد المديونية."));
         EditText name=cell("اسم المورد"),phone=cell("رقم الهاتف"),item=cell("الصنف"),unit=cell("الوحدة"),qty=cell("الكمية"),invoice=cell("قيمة الفاتورة"),cash=cell("سداد نقدي"),bank=cell("سداد بنكك"),bankRef=cell("رقم العملية");
         Spinner currency=currencySpinner();
         addHorizontal(name,phone,item,unit,qty,invoice,cash,bank,bankRef,currency);
