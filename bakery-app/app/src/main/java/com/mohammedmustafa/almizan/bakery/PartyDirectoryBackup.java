@@ -10,7 +10,7 @@ import java.util.Arrays;
 /** Portable snapshot for offline party master records and company receiving accounts. */
 final class PartyDirectoryBackup {
     static final String TYPE="almizan_party_directory_backup";
-    private static final String[] TABLES={"customers","suppliers","company_bank_accounts","party_payments","party_opening_payments","supplier_quick_invoices","purchase_invoices","purchase_lines","supplier_payments","exchange_rates","currencies","branches","financial_periods","chart_of_accounts","gl_journal_entries","gl_journal_lines","idempotency_keys","bakery_sales_posting_state","enterprise_audit_log"};
+    private static final String[] TABLES={"customers","suppliers","company_bank_accounts","party_payments","party_opening_payments","supplier_quick_invoices","purchase_invoices","purchase_lines","supplier_payments","exchange_rates","currencies","branches","financial_periods","chart_of_accounts","gl_journal_entries","gl_journal_lines","idempotency_keys","bakery_sales_posting_state","enterprise_audit_log","company_settings","countries","tax_rules","employees","payroll_periods","payroll_items","fixed_assets","depreciation_entries"};
     private static final String[][] COLUMNS={
         {"id","customer_code","name","phone","address","opening_balance_minor","currency_code","credit_limit_minor","active","notes","created_at"},
         {"id","supplier_code","name","phone","address","opening_balance_minor","currency_code","active","notes","created_at","default_item","default_unit"},
@@ -30,7 +30,15 @@ final class PartyDirectoryBackup {
         {"id","entry_id","account_id","branch_id","base_currency_code","base_debit_minor","base_credit_minor","transaction_currency_code","transaction_debit_minor","transaction_credit_minor","fx_rate_num","fx_rate_den"},
         {"key","operation","result_ref","created_at"},
         {"day","revision","entry_ref","cash_minor","bank_minor","receivable_minor","revenue_minor","updated_at"},
-        {"id","actor","action","entity_type","entity_ref","details","created_at"}
+        {"id","actor","action","entity_type","entity_ref","details","created_at"},
+        {"id","country_code","base_currency","timezone","language","fiscal_year_start","tax_profile","business_name"},
+        {"code","name_ar","name_en","tax_profile","active"},
+        {"id","country_code","tax_code","name","rate_num","rate_den","inclusive","exempt_category","effective_from","effective_to","active"},
+        {"id","employee_code","full_name","phone","job_title","hire_date","base_salary_minor","currency_code","branch_id","active","notes","created_at"},
+        {"id","period_code","start_date","end_date","status","currency_code","branch_id","journal_ref","created_at"},
+        {"id","period_id","employee_id","basic_minor","additions_minor","deductions_minor","net_minor","paid_minor"},
+        {"id","asset_code","name","acquisition_date","cost_minor","residual_minor","useful_life_months","depreciation_method","currency_code","branch_id","status","accumulated_depreciation_minor","created_at"},
+        {"id","asset_id","period_code","amount_minor","accumulated_minor","journal_ref","posted_at"}
     };
     private PartyDirectoryBackup(){}
 
@@ -121,14 +129,14 @@ final class PartyDirectoryBackup {
             JSONObject tables=root.getJSONObject("tables");
             for(int i=TABLES.length-1;i>=0;i--){
                 if(root.optInt("schema_version")==1&&i>=10)continue;
-                if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i]))continue;
+                if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i])||"countries".equals(TABLES[i])||"company_settings".equals(TABLES[i]))continue;
                 if("chart_of_accounts".equals(TABLES[i]))clearSelfReferencingTable(db,"chart_of_accounts","id","parent_id");
                 else if("gl_journal_entries".equals(TABLES[i]))clearSelfReferencingTable(db,"gl_journal_entries","id","reversal_of");
                 else db.delete(TABLES[i],null,null);
             }
-            for(String lookup:new String[]{"currencies","branches"})restoreLookupRows(db,tables,lookup);
+            for(String lookup:new String[]{"currencies","branches","countries","company_settings"})restoreLookupRows(db,tables,lookup);
             for(int i=0;i<TABLES.length;i++){
-                if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i]))continue;
+                if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i])||"countries".equals(TABLES[i])||"company_settings".equals(TABLES[i]))continue;
                 JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&root.optInt("schema_version")==1&&i>=12)continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
                 for(int n=0;n<rows.length();n++){
                     JSONObject row=rows.getJSONObject(n);ContentValues v=new ContentValues();
