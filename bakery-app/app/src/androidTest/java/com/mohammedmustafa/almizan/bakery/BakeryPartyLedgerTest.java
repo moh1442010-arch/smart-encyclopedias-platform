@@ -41,16 +41,20 @@ public class BakeryPartyLedgerTest {
             BakeryPartyLedger.postSupplierInvoice(db,101,"2026-04-15",10000,2000,3000,5000,"SDG","owner","MAIN");
             BakeryPartyLedger.postSupplierInvoice(db,101,"2026-04-15",10000,2000,3000,5000,"SDG","owner","MAIN");
             BakeryPartyLedger.postPartyPayment(db,201,"CUSTOMER","RECEIPT",3000,"CASH","SDG","2026-04-15","owner","MAIN");
+            long purchaseId=BakeryPartyLedger.recordSupplierPurchaseInvoice(db,supplierId,"INV-2026-02","دقيق","جوال",2000,5000,1000,0,"","SDG","2026-04-15","owner","MAIN");
             BakeryPartyLedger.recordSettlement(db,supplierId,"SUPPLIER","PAYMENT",4000,"BANKAK","SDG","BK-SETTLE-1","2026-04-15","owner","MAIN");
 
-            assertEquals(3,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE status='POSTED'"));
-            assertEquals(3,scalar(db,"SELECT COUNT(*) FROM idempotency_keys WHERE operation='GL_POST'"));
+            assertEquals(4,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE status='POSTED'"));
+            assertEquals(4,scalar(db,"SELECT COUNT(*) FROM idempotency_keys WHERE operation='GL_POST'"));
             assertEquals(10000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-QINV-101'"));
             assertEquals(10000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-QINV-101'"));
             assertEquals(3000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-201'"));
             assertEquals(3000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-201'"));
             assertEquals(4000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.source_type='PARTY_SETTLEMENT' AND e.source_id=(SELECT CAST(id AS TEXT) FROM party_payments WHERE party_id="+supplierId+" LIMIT 1)"));
-            assertEquals(1000,scalar(db,"SELECT opening_balance_minor FROM suppliers WHERE id="+supplierId));
+            assertEquals(5000,scalar(db,"SELECT opening_balance_minor FROM suppliers WHERE id="+supplierId));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM purchase_invoices WHERE id="+purchaseId+" AND invoice_no='INV-2026-02' AND status='PART_PAID'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM purchase_lines WHERE invoice_id="+purchaseId+" AND quantity_milli=2000"));
+            assertEquals(5000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-PUR-"+purchaseId+"'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM party_payments WHERE party_id="+supplierId+" AND reference='BK-SETTLE-1'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id JOIN chart_of_accounts a ON a.id=l.account_id WHERE e.entry_ref='SUP-QINV-101' AND a.account_code='1210'"));
         } finally {
