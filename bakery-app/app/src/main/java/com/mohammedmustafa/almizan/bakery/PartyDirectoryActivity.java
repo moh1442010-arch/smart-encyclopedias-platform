@@ -114,7 +114,14 @@ public class PartyDirectoryActivity extends LocalizedActivity {
     }
 
     private void insertPartyPayment(String type,long id,String direction,long amount,String method,String currency,String reference){
-        ContentValues v=new ContentValues();v.put("party_type",type);v.put("party_id",id);v.put("direction",direction);v.put("payment_date",today());v.put("amount_minor",amount);v.put("method",method);v.put("currency_code",currency);v.put("reference",reference);v.put("created_at",System.currentTimeMillis());db.insertOrThrow("party_payments",null,v);
+        String date=today(),actor=EnterpriseSession.requireUsername(),branch=EnterpriseSession.requireBranchCode();
+        db.beginTransaction();
+        try{
+            ContentValues v=new ContentValues();v.put("party_type",type);v.put("party_id",id);v.put("direction",direction);v.put("payment_date",date);v.put("amount_minor",amount);v.put("method",method);v.put("currency_code",currency);v.put("reference",reference);v.put("created_at",System.currentTimeMillis());
+            long paymentId=db.insertOrThrow("party_payments",null,v);
+            BakeryPartyLedger.postPartyPayment(db,paymentId,type,direction,amount,method,currency,date,actor,branch);
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
     }
     private void exchangeRatesSection(){
         heading("أسعار الصرف المؤرخة");
