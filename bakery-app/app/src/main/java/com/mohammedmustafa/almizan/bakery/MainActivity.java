@@ -2582,6 +2582,7 @@ public class MainActivity extends LocalizedActivity {
         void deleteCutsWithInventory(String date) {
             SQLiteDatabase db=getWritableDatabase(); db.beginTransaction();
             try {
+                if(valFromRecord(date,"spoilage","loaves")>0) throw new IllegalStateException("سجّل تسوية التالف قبل حذف إنتاج اليوم حتى لا تضيع علاقة التكلفة بالإنتاج.");
                 if(hasFutureStockAfter(date)) throw new IllegalStateException("لا يمكن حذف شغل يوم سابق بعد تسجيل أرصدة مخزن لأيام لاحقة.");
                 long usage=usageForDate(date);
                 JSONObject previousUsage=readMaterialUsage(date);
@@ -2604,6 +2605,7 @@ public class MainActivity extends LocalizedActivity {
                 JSONObject cost=get(date,"costing"); cost.put("flour_bags","0");
                 ContentValues costCv=new ContentValues(); costCv.put("day",date); costCv.put("module","costing"); costCv.put("payload",cost.toString()); costCv.put("updated_at",System.currentTimeMillis());
                 db.insertWithOnConflict("records",null,costCv,SQLiteDatabase.CONFLICT_REPLACE);
+                BakeryOperatingLedger.syncDaily(db,date,"cuts",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
                 db.setTransactionSuccessful();
             } catch(Exception ex) {
                 throw new IllegalStateException("تعذر إرجاع المخزون بأمان؛ لم تكتمل عملية مسح شغل اليوم.",ex);
@@ -2627,6 +2629,10 @@ public class MainActivity extends LocalizedActivity {
                     EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
                 db.setTransactionSuccessful();
             } finally {db.endTransaction();}
+        }
+        private long valFromRecord(String date,String module,String key) {
+            JSONObject payload=get(date,module);
+            try{return Math.max(0,LocalizedNumberParser.parseWhole(payload.optString(key,"0")));}catch(Exception ex){return 0;}
         }
         boolean has(String date) { Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM records WHERE day=? LIMIT 1",new String[]{date}); try{return c.moveToFirst();}finally{c.close();} }
 
