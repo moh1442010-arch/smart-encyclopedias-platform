@@ -295,6 +295,8 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_2
+          # Avoid runner setup shell commands that intermittently leave API 29 ADB unresponsive.
+          disable-animations: false
           script: |
             (cd bakery-app && gradle connectedDebugAndroidTest)
             adb uninstall com.mohammedmustafa.almizan.bakery || true
