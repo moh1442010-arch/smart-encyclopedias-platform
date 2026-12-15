@@ -60,6 +60,7 @@ public class BakeryPartyLedgerTest {
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM purchase_invoices WHERE id="+purchaseId+" AND invoice_no='INV-2026-02' AND paid_minor=5000 AND status='PAID'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM purchase_lines WHERE invoice_id="+purchaseId+" AND quantity_milli=2000"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM supplier_payments WHERE invoice_id="+purchaseId+" AND amount_minor=4000 AND method='BANKAK' AND reference='BK-SETTLE-1'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM supplier_payments WHERE invoice_id="+purchaseId+" AND amount_minor=1000 AND method='CASH'"));
             assertEquals(5000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-PUR-"+purchaseId+"'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM party_payments WHERE party_id="+supplierId+" AND reference='BK-SETTLE-1'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id JOIN chart_of_accounts a ON a.id=l.account_id WHERE e.entry_ref='SUP-QINV-101' AND a.account_code='1210'"));
