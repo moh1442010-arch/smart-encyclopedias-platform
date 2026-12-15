@@ -10,8 +10,10 @@ import java.util.Arrays;
 /** Portable snapshot for offline party master records and company receiving accounts. */
 final class PartyDirectoryBackup {
     static final String TYPE="almizan_party_directory_backup";
-    private static final String[] TABLES={"customers","suppliers","company_bank_accounts","party_payments","party_opening_payments","supplier_quick_invoices","purchase_invoices","purchase_lines","supplier_payments","exchange_rates"};
+    private static final String[] TABLES={"currencies","branches","customers","suppliers","company_bank_accounts","party_payments","party_opening_payments","supplier_quick_invoices","purchase_invoices","purchase_lines","supplier_payments","exchange_rates","financial_periods","chart_of_accounts","gl_journal_entries","gl_journal_lines","idempotency_keys","bakery_sales_posting_state","enterprise_audit_log"};
     private static final String[][] COLUMNS={
+        {"code","name_ar","name_en","minor_units","active"},
+        {"id","branch_code","name","address","active","created_at"},
         {"id","customer_code","name","phone","address","opening_balance_minor","currency_code","credit_limit_minor","active","notes","created_at"},
         {"id","supplier_code","name","phone","address","opening_balance_minor","currency_code","active","notes","created_at","default_item","default_unit"},
         {"id","account_name","bank_name","currency_code","iban","swift_bic","account_number","is_default","active","created_at"},
@@ -21,13 +23,20 @@ final class PartyDirectoryBackup {
         {"id","invoice_no","supplier_id","branch_id","invoice_date","due_date","currency_code","fx_rate_num","fx_rate_den","subtotal_minor","tax_minor","total_minor","paid_minor","status","notes","created_at"},
         {"id","invoice_id","item_name","unit","quantity_milli","unit_cost_minor","line_total_minor","inventory_item_id","created_at"},
         {"id","supplier_id","invoice_id","payment_date","amount_minor","currency_code","method","reference","branch_id","journal_ref","created_at"},
-        {"id","base_code","quote_code","rate_num","rate_den","effective_at","source","created_at"}
+        {"id","base_code","quote_code","rate_num","rate_den","effective_at","source","created_at"},
+        {"id","period_code","start_date","end_date","status","closed_at"},
+        {"id","account_code","name_ar","name_en","account_type","normal_side","parent_id","active"},
+        {"id","entry_ref","description","transaction_date","period_id","source_type","source_id","status","reversal_of","created_at"},
+        {"id","entry_id","account_id","branch_id","base_currency_code","base_debit_minor","base_credit_minor","transaction_currency_code","transaction_debit_minor","transaction_credit_minor","fx_rate_num","fx_rate_den"},
+        {"key","operation","result_ref","created_at"},
+        {"day","revision","entry_ref","cash_minor","bank_minor","receivable_minor","revenue_minor","updated_at"},
+        {"id","actor","action","entity_type","entity_ref","details","created_at"}
     };
     private PartyDirectoryBackup(){}
 
     static JSONObject export(SQLiteDatabase db)throws Exception{
         EnterpriseSchema.ensure(db);
-        JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",1);
+        JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",2);
         JSONObject tables=new JSONObject();
         for(int i=0;i<TABLES.length;i++){
             JSONArray rows=new JSONArray();Cursor c=db.rawQuery("SELECT * FROM "+TABLES[i],null);
@@ -49,15 +58,21 @@ final class PartyDirectoryBackup {
     }
 
     static void validate(JSONObject root)throws Exception{
-        if(root==null||!TYPE.equals(root.optString("_type"))||root.optInt("schema_version")!=1)throw new IllegalArgumentException("Unsupported party directory backup");
+        if(root==null||!TYPE.equals(root.optString("_type"))||(root.optInt("schema_version")!=1&&root.optInt("schema_version")!=2))throw new IllegalArgumentException("Unsupported party directory backup");
         JSONObject tables=root.optJSONObject("tables");if(tables==null)throw new IllegalArgumentException("Party backup tables missing");
         for(int i=0;i<TABLES.length;i++){
-            JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null)throw new IllegalArgumentException("Missing party table "+TABLES[i]);
+            JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&root.optInt("schema_version")==1&&i>=12)continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
             for(int n=0;n<rows.length();n++){
                 JSONObject row=rows.getJSONObject(n);
                 for(String col:COLUMNS[i])if(!row.has(col))throw new IllegalArgumentException("Missing party field "+TABLES[i]+"."+col);
                 for(java.util.Iterator<String> it=row.keys();it.hasNext();)if(!Arrays.asList(COLUMNS[i]).contains(it.next()))throw new IllegalArgumentException("Unknown party backup field");
-                long id=row.getLong("id");if(id<=0)throw new IllegalArgumentException("Invalid party record ID");
+                if(i==0){if(row.optString("code").length()!=3||row.getInt("minor_units")<0||row.getInt("minor_units")>4)throw new IllegalArgumentException("Invalid currency metadata");}
+                else if(i==16){if(row.optString("key").trim().isEmpty()||row.optString("operation").trim().isEmpty())throw new IllegalArgumentException("Invalid idempotency key");}
+                else if(i==17){if(row.optString("day").trim().isEmpty()||row.getLong("revision")<0||row.getLong("revenue_minor")<0)throw new IllegalArgumentException("Invalid bakery posting state");}
+                else {long id=row.getLong("id");if(id<=0)throw new IllegalArgumentException("Invalid party or ledger record ID");}
+                if("branches".equals(TABLES[i])&&row.optString("branch_code").trim().isEmpty())throw new IllegalArgumentException("Invalid branch");
+                if("financial_periods".equals(TABLES[i])&&!Arrays.asList("OPEN","CLOSING","CLOSED").contains(row.optString("status")))throw new IllegalArgumentException("Invalid financial period status");
+                if("gl_journal_entries".equals(TABLES[i])&&!Arrays.asList("DRAFT","POSTED","REVERSED").contains(row.optString("status")))throw new IllegalArgumentException("Invalid journal status");
                 if("customers".equals(TABLES[i])||"suppliers".equals(TABLES[i])){
                     if(row.optString("name").trim().isEmpty()||row.optString("currency_code").length()!=3||row.getLong("opening_balance_minor")<0)throw new IllegalArgumentException("Invalid party master record");
                 }
@@ -76,9 +91,9 @@ final class PartyDirectoryBackup {
         boolean own=!db.inTransaction();if(own)db.beginTransaction();
         try{
             JSONObject tables=root.getJSONObject("tables");
-            for(int i=TABLES.length-1;i>=0;i--)db.delete(TABLES[i],null,null);
+            for(int i=TABLES.length-1;i>=0;i--){if(root.optInt("schema_version")==1&&i>=12)continue;db.delete(TABLES[i],null,null);}
             for(int i=0;i<TABLES.length;i++){
-                JSONArray rows=tables.getJSONArray(TABLES[i]);
+                JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&root.optInt("schema_version")==1&&i>=12)continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
                 for(int n=0;n<rows.length();n++){
                     JSONObject row=rows.getJSONObject(n);ContentValues v=new ContentValues();
                     for(String col:COLUMNS[i]){
