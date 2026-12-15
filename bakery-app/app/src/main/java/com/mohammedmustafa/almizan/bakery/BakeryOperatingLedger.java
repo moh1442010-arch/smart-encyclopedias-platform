@@ -128,7 +128,7 @@ final class BakeryOperatingLedger {
     }
     private static String[] lines(String raw) {
         if(raw==null||raw.trim().isEmpty())return new String[0];
-        return raw.replace("\\r","").split("\\n");
+        return raw.replace("\r","").split("\n");
     }
     private static long whole(String value,String label) {
         try{long n=LocalizedNumberParser.parseWhole(value==null||value.trim().isEmpty()?"0":value.trim());if(n<0)throw new IllegalArgumentException(label+" لا يقبل قيمة سالبة");return n;}
