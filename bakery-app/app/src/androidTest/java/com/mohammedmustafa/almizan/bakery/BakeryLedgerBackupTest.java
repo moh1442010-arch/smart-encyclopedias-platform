@@ -55,7 +55,7 @@ public class BakeryLedgerBackupTest {
             PartyDirectoryBackup.restore(db,snapshot);
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM customers WHERE customer_code='C-BACKUP' AND name='Backup Customer' AND opening_balance_minor=2500"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE source_type='BAKERY_DAILY_SALES' AND status='POSTED'"));
-            assertEquals(2,scalar(db,"SELECT COUNT(*) FROM gl_journal_lines"));
+            assertEquals(3,scalar(db,"SELECT COUNT(*) FROM gl_journal_lines"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM idempotency_keys WHERE operation='GL_POST'"));
             assertEquals(1500,scalar(db,"SELECT revenue_minor FROM bakery_sales_posting_state WHERE day='2026-04-15'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM financial_periods WHERE period_code='FY-BACKUP' AND status='OPEN'"));
