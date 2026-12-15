@@ -140,6 +140,7 @@ final class BakeryPartyLedger {
             throw new IllegalArgumentException("رقم عملية بنكك مطلوب للتحصيل أو السداد البنكي");
         if(!bank&&!"CASH".equals(method))throw new IllegalArgumentException("وسيلة السداد غير معروفة");
         String table="CUSTOMER".equals(partyType)?"customers":"suppliers";
+        PermissionService.requirePermission(db,actor,branch,"CUSTOMER".equals(partyType)?"SALES_CREATE":"PURCHASE_CREATE");
         boolean own=!db.inTransaction();if(own)db.beginTransaction();
         try {
             long balance;String partyCurrency;
