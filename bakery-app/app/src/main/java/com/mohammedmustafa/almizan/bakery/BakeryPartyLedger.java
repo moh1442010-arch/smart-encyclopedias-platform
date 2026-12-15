@@ -9,6 +9,42 @@ import java.util.List;
 final class BakeryPartyLedger {
     private BakeryPartyLedger() {}
 
+    static long recordSupplierInvoice(SQLiteDatabase db,long supplierId,String item,String unit,
+                                        long quantityMilli,long total,long cash,long bank,String bankReference,
+                                        String currency,String date,String actor,String branch) {
+        if(db==null||supplierId<=0||item==null||item.trim().isEmpty()||unit==null||unit.trim().isEmpty()||
+           quantityMilli<=0||total<=0||cash<0||bank<0||cash>total||bank>total-cash||
+           currency==null||currency.trim().isEmpty()||date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))
+            throw new IllegalArgumentException("بيانات فاتورة الشراء غير مكتملة أو غير متوازنة");
+        if((bank>0&&(bankReference==null||bankReference.trim().isEmpty()))||(bank==0&&bankReference!=null&&!bankReference.trim().isEmpty()))
+            throw new IllegalArgumentException("راجع رقم عملية بنكك مع وسيلة السداد");
+        boolean own=!db.inTransaction();if(own)db.beginTransaction();
+        try {
+            long balance;String supplierCurrency;
+            Cursor c=db.rawQuery("SELECT opening_balance_minor,currency_code FROM suppliers WHERE id=? AND active=1",
+                new String[]{String.valueOf(supplierId)});
+            try{if(!c.moveToFirst())throw new IllegalArgumentException("المورد غير موجود أو غير نشط");balance=c.getLong(0);supplierCurrency=c.getString(1);}
+            finally{c.close();}
+            if(!currency.equals(supplierCurrency))throw new IllegalArgumentException("عملة الفاتورة يجب أن تطابق عملة المورد");
+            long debt=total-cash-bank;
+            if(debt>Long.MAX_VALUE-balance)throw new ArithmeticException("تجاوز رصيد المورد الحد الرقمي");
+            PermissionService.requirePermission(db,actor,branch,"PURCHASE_CREATE");
+            ContentValues supplierUpdate=new ContentValues();supplierUpdate.put("opening_balance_minor",balance+debt);
+            if(db.update("suppliers",supplierUpdate,"id=? AND opening_balance_minor=?",
+                new String[]{String.valueOf(supplierId),String.valueOf(balance)})!=1)
+                throw new IllegalStateException("تغير رصيد المورد أثناء حفظ الفاتورة؛ أعد المحاولة");
+            ContentValues invoice=new ContentValues();invoice.put("supplier_id",supplierId);invoice.put("item_name",item.trim());
+            invoice.put("quantity_milli",quantityMilli);invoice.put("invoice_total_minor",total);
+            invoice.put("paid_cash_minor",cash);invoice.put("paid_bank_minor",bank);
+            invoice.put("bank_reference",bankReference==null?"":bankReference.trim());invoice.put("debt_minor",debt);
+            invoice.put("currency_code",currency);invoice.put("invoice_date",date);invoice.put("created_at",System.currentTimeMillis());
+            long invoiceId=db.insertOrThrow("supplier_quick_invoices",null,invoice);
+            postSupplierInvoice(db,invoiceId,date,total,cash,bank,debt,currency,actor,branch);
+            if(own)db.setTransactionSuccessful();
+            return invoiceId;
+        } finally {if(own)db.endTransaction();}
+    }
+
     static void postSupplierInvoice(SQLiteDatabase db,long invoiceId,String date,long total,
                                     long cash,long bank,long debt,String currency,
                                     String actor,String branch) {
