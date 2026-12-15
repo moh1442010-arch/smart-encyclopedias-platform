@@ -2034,9 +2034,13 @@ public class MainActivity extends LocalizedActivity {
             SimpleDateFormat backupTime=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.US);backupTime.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
             manifest.put("created_at",backupTime.format(new Date()));snapshot.put(manifest);
             if("bakery".equals(system)){
-                JSONArray records=store.exportAll();for(int i=0;i<records.length();i++)snapshot.put(records.get(i));
-                snapshot.put(PartyDirectoryBackup.export(store.getReadableDatabase()));
-                snapshot.put(exportBakeryProfile());
+                SQLiteDatabase backupDb=store.getWritableDatabase();backupDb.beginTransaction();
+                try {
+                    JSONArray records=store.exportAll();for(int i=0;i<records.length();i++)snapshot.put(records.get(i));
+                    snapshot.put(PartyDirectoryBackup.export(backupDb));
+                    snapshot.put(exportBakeryProfile());
+                    backupDb.setTransactionSuccessful();
+                } finally {backupDb.endTransaction();}
             }else{
                 snapshot.put(FactoryBackup.export(this));
             }
@@ -2135,19 +2139,19 @@ public class MainActivity extends LocalizedActivity {
         if("bakery".equals(system)){
             if(bakeryRecords==null||(bakeryRecords.length()==0&&partyData==null))throw new IllegalArgumentException("الملف لا يحتوي على بيانات المخبز");
             if(partyData!=null)PartyDirectoryBackup.validate(partyData);
-            JSONArray previousBakery=null;JSONObject previousParties=null,previousProfile=null;boolean bakeryRestored=false,partiesRestored=false,profileRestored=false;
+            JSONObject previousProfile=exportBakeryProfile();boolean profileAttempted=false;
+            SQLiteDatabase restoreDb=store.getWritableDatabase();restoreDb.beginTransaction();
             try{
-                previousBakery=store.exportAll();previousParties=PartyDirectoryBackup.export(store.getReadableDatabase());previousProfile=exportBakeryProfile();
-                int count=store.restoreAll(bakeryRecords);bakeryRestored=true;
-                if(partyData!=null){PartyDirectoryBackup.restore(store.getWritableDatabase(),partyData);partiesRestored=true;}
-                if(bakeryProfileData!=null){restoreBakeryProfile(bakeryProfileData);profileRestored=true;}
+                int count=store.replaceAll(bakeryRecords);
+                if(partyData!=null)PartyDirectoryBackup.restore(restoreDb,partyData);
+                if(bakeryProfileData!=null){profileAttempted=true;restoreBakeryProfile(bakeryProfileData);}
+                restoreDb.setTransactionSuccessful();
+                restoreDb.endTransaction();
                 updateStatus();toast("اكتملت استعادة بيانات المخبز فقط: "+count+" سجل. لم تتغير بيانات المصنع.");
             }catch(Exception ex){
-                boolean rollbackOk=true;
-                try{if(profileRestored&&previousProfile!=null)restoreBakeryProfile(previousProfile);}catch(Exception rollback){rollbackOk=false;android.util.Log.e("AlMizanBakery","Bakery profile rollback failed",rollback);}
-                try{if(partiesRestored&&previousParties!=null)PartyDirectoryBackup.restore(store.getWritableDatabase(),previousParties);}catch(Exception rollback){rollbackOk=false;android.util.Log.e("AlMizanBakery","Bakery party rollback failed",rollback);}
-                try{if(bakeryRestored&&previousBakery!=null)store.replaceAll(previousBakery);}catch(Exception rollback){rollbackOk=false;android.util.Log.e("AlMizanBakery","Bakery restore rollback failed",rollback);}
-                if(!rollbackOk)toast("تعذر التراجع الكامل عن استعادة المخبز. أوقف إدخال العمليات وخذ نسخة من الحالة الحالية.");
+                if(restoreDb.inTransaction())restoreDb.endTransaction();
+                if(profileAttempted&&previousProfile!=null)try{restoreBakeryProfile(previousProfile);}
+                catch(Exception rollback){android.util.Log.e("AlMizanBakery","Bakery profile rollback failed",rollback);toast("تعذر استرجاع إعدادات المنشأة السابقة؛ أوقف إدخال العمليات واحتفظ بالنسخة الحالية.");}
                 throw ex;
             }
             return;
