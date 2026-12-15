@@ -25,6 +25,12 @@ public class BakerySalesLedgerTest {
         assertArrayEquals(new long[]{10,0,20},BakerySalesLedger.distributionTotals("عميل | 1 | 10 | 20 | 0"));
     }
     @Test(expected=IllegalArgumentException.class) public void rejectsNegativeDistributionAmount(){BakerySalesLedger.distributionTotals("عميل | 1 | -10 | 0 | TX-1 | 0 | 0 | 7");}
+    @Test(expected=IllegalArgumentException.class) public void rejectsNegativeDistributionQuantity() {
+        BakerySalesLedger.distributionTotals("عميل | -1 | 10 | 0 |  | 0 | 0 | 7");
+    }
+    @Test(expected=IllegalArgumentException.class) public void rejectsNegativeDistributionPriceDifference() {
+        BakerySalesLedger.distributionTotals("عميل | 1 | 10 | 0 |  | 0 | -1 | 7");
+    }
     @Test(expected=IllegalArgumentException.class) public void rejectsBankTransferWithoutReference() throws Exception {JSONObject w=new JSONObject();w.put("bank_transfers","200|");BakerySalesLedger.summarize(w,new JSONObject());}
     @Test public void duplicateAggregateIsRecognized() {assertTrue(new BakerySalesLedger.Totals(1,2,3).same(new BakerySalesLedger.Totals(1,2,3)));assertFalse(new BakerySalesLedger.Totals(1,2,3).same(new BakerySalesLedger.Totals(1,2,4)));}
 }
