@@ -69,6 +69,30 @@ public class BakerySalesLedgerDatabaseTest {
         assertEquals(0L,scalar("SELECT COUNT(*) FROM gl_journal_entries"));
     }
 
+    @Test public void editingSaleInClosedPeriodRollsBackRecordAndJournal() throws Exception {
+        JSONObject window=new JSONObject();window.put("cash","1000");
+        BakerySalesLedger.save(db,"2026-04-13","window",window,"owner","MAIN");
+        FinancialPeriodService.close(db,"FY-2026","owner");
+        JSONObject changed=new JSONObject();changed.put("cash","1500");
+        try {BakerySalesLedger.save(db,"2026-04-13","window",changed,"owner","MAIN");fail("Closed period must reject reversal and repost");}
+        catch(IllegalStateException expected) {}
+        android.database.Cursor record=db.rawQuery("SELECT payload FROM records WHERE day='2026-04-13' AND module='window'",null);
+        try {assertTrue(record.moveToFirst());assertEquals("1000",new JSONObject(record.getString(0)).getString("cash"));}
+        finally {record.close();}
+        assertEquals(1L,scalar("SELECT COUNT(*) FROM gl_journal_entries WHERE source_type='BAKERY_DAILY_SALES' AND status='POSTED'"));
+        assertEquals(0L,scalar("SELECT COUNT(*) FROM gl_journal_entries WHERE source_type='GL_REVERSAL'"));
+    }
+
+    @Test public void deletingPostedSaleCreatesReversalWithoutErasingJournalHistory() throws Exception {
+        JSONObject window=new JSONObject();window.put("cash","700");
+        BakerySalesLedger.save(db,"2026-04-14","window",window,"owner","MAIN");
+        BakerySalesLedger.delete(db,"2026-04-14","window","owner","MAIN");
+        assertEquals(1L,scalar("SELECT COUNT(*) FROM gl_journal_entries WHERE source_type='BAKERY_DAILY_SALES' AND status='REVERSED'"));
+        assertEquals(1L,scalar("SELECT COUNT(*) FROM gl_journal_entries WHERE source_type='GL_REVERSAL' AND status='POSTED'"));
+        assertEquals(0L,scalar("SELECT COUNT(*) FROM records WHERE day='2026-04-14' AND module='window'"));
+        assertEquals(0L,scalar("SELECT revenue_minor FROM bakery_sales_posting_state WHERE day='2026-04-14'"));
+    }
+
     private long scalar(String sql) {
         android.database.Cursor c=db.rawQuery(sql,null);
         try{assertTrue(c.moveToFirst());return c.getLong(0);}finally{c.close();}
