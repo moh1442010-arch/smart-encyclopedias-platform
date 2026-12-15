@@ -127,8 +127,13 @@ final class PartyDirectory {
                 invoice.put("quantity_milli",quantityMilli);invoice.put("invoice_total_minor",invoiceTotal);
                 invoice.put("paid_cash_minor",paidCash);invoice.put("paid_bank_minor",paidBank);
                 invoice.put("bank_reference",safe(bankRef));invoice.put("debt_minor",debt);
-                invoice.put("currency_code",currency);invoice.put("invoice_date",new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new java.util.Date()));
-                invoice.put("created_at",System.currentTimeMillis());db.insertOrThrow("supplier_quick_invoices",null,invoice);
+                String invoiceDate=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new java.util.Date());
+                invoice.put("currency_code",currency);invoice.put("invoice_date",invoiceDate);
+                invoice.put("created_at",System.currentTimeMillis());
+                String actor=EnterpriseSession.requireUsername(),branch=EnterpriseSession.requireBranchCode();
+                PermissionService.requirePermission(db,actor,branch,"PURCHASE_CREATE");
+                long invoiceId=db.insertOrThrow("supplier_quick_invoices",null,invoice);
+                BakeryPartyLedger.postSupplierInvoice(db,invoiceId,invoiceDate,invoiceTotal,paidCash,paidBank,debt,currency,actor,branch);
             }
             db.setTransactionSuccessful();return id;
         } finally {db.endTransaction();}
