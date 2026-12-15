@@ -35,28 +35,32 @@ final class PartyDirectoryBackup {
     private PartyDirectoryBackup(){}
 
     static JSONObject export(SQLiteDatabase db)throws Exception{
-        EnterpriseSchema.ensure(db);
-        JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",2);
-        JSONObject tables=new JSONObject();
-        for(int i=0;i<TABLES.length;i++){
-            JSONArray rows=new JSONArray();Cursor c=db.rawQuery("SELECT * FROM "+TABLES[i],null);
-            try{while(c.moveToNext()){
-                JSONObject row=new JSONObject();
-                for(int j=0;j<c.getColumnCount();j++){
-                    int type=c.getType(j);String name=c.getColumnName(j);
-                    if(type==Cursor.FIELD_TYPE_NULL)row.put(name,JSONObject.NULL);
-                    else if(type==Cursor.FIELD_TYPE_INTEGER)row.put(name,c.getLong(j));
-                    else if(type==Cursor.FIELD_TYPE_FLOAT)row.put(name,c.getDouble(j));
-                    else if(type==Cursor.FIELD_TYPE_BLOB)throw new IllegalStateException("Unsupported BLOB in party backup");
-                    else row.put(name,c.getString(j));
-                }
-                rows.put(row);
-            }}finally{c.close();}
-            tables.put(TABLES[i],rows);
-        }
-        root.put("tables",tables);return root;
+        boolean own=!db.inTransaction();if(own)db.beginTransaction();
+        try{
+            EnterpriseSchema.ensure(db);
+            JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",2);
+            JSONObject tables=new JSONObject();
+            for(int i=0;i<TABLES.length;i++){
+                JSONArray rows=new JSONArray();Cursor c=db.rawQuery("SELECT * FROM "+TABLES[i],null);
+                try{while(c.moveToNext()){
+                    JSONObject row=new JSONObject();
+                    for(int j=0;j<c.getColumnCount();j++){
+                        int type=c.getType(j);String name=c.getColumnName(j);
+                        if(type==Cursor.FIELD_TYPE_NULL)row.put(name,JSONObject.NULL);
+                        else if(type==Cursor.FIELD_TYPE_INTEGER)row.put(name,c.getLong(j));
+                        else if(type==Cursor.FIELD_TYPE_FLOAT)row.put(name,c.getDouble(j));
+                        else if(type==Cursor.FIELD_TYPE_BLOB)throw new IllegalStateException("Unsupported BLOB in party backup");
+                        else row.put(name,c.getString(j));
+                    }
+                    rows.put(row);
+                }}finally{c.close();}
+                tables.put(TABLES[i],rows);
+            }
+            root.put("tables",tables);
+            if(own)db.setTransactionSuccessful();
+            return root;
+        }finally{if(own)db.endTransaction();}
     }
-
     static void validate(JSONObject root)throws Exception{
         if(root==null||!TYPE.equals(root.optString("_type"))||(root.optInt("schema_version")!=1&&root.optInt("schema_version")!=2))throw new IllegalArgumentException("Unsupported party directory backup");
         JSONObject tables=root.optJSONObject("tables");if(tables==null)throw new IllegalArgumentException("Party backup tables missing");
