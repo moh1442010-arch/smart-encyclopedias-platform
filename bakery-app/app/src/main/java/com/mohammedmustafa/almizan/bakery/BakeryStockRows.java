@@ -18,7 +18,7 @@ final class BakeryStockRows {
             if(columns.length>=3 && isFlour(columns[0].trim())) {
                 String[] oldParts=columns[1].trim().split("\\s+",2);
                 String unit=oldParts.length>1?oldParts[1]:"جوال";
-                columns[1]=" "+quantity+" "+unit+" ";
+                columns[1]=quantity+" "+unit;
                 line=String.join(" | ",columns);
                 found=true;
             }
