@@ -16,6 +16,11 @@ public class BakerySalesLedgerTest {
         BakerySalesLedger.Totals t=BakerySalesLedger.summarize(w,new JSONObject());
         assertEquals(1250L,t.cash);assertEquals(200L,t.receivable);assertEquals(1450L,t.revenue);
     }
+    @Test public void legacyWindowBankAmountDoesNotBlockExistingRecords() throws Exception {
+        JSONObject w=new JSONObject();w.put("bank","450");
+        BakerySalesLedger.Totals t=BakerySalesLedger.summarize(w,new JSONObject());
+        assertEquals(450L,t.bank);assertEquals(450L,t.revenue);
+    }
     @Test public void transferRowsReplaceWindowBankField() throws Exception {
         JSONObject w=new JSONObject();w.put("bank","999");w.put("bank_transfers","100|TX-1\n250|TX-2");
         BakerySalesLedger.Totals t=BakerySalesLedger.summarize(w,new JSONObject());assertEquals(350L,t.bank);assertEquals(350L,t.revenue);
