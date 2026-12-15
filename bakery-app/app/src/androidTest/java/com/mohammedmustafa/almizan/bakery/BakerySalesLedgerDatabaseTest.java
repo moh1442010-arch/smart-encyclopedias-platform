@@ -42,6 +42,14 @@ public class BakerySalesLedgerDatabaseTest {
         if(file!=null){new File(file.getAbsolutePath()+"-wal").delete();new File(file.getAbsolutePath()+"-shm").delete();file.delete();}
     }
 
+    @Test public void nonZeroMinorUnitCurrencyIsScaledBeforePosting() throws Exception {
+        db.execSQL("UPDATE company_settings SET base_currency='EGP' WHERE id=1");
+        JSONObject window=new JSONObject();window.put("cash","1500");
+        BakerySalesLedger.save(db,"2026-04-09","window",window,"owner","MAIN");
+        assertEquals(150000L,scalar("SELECT SUM(base_debit_minor) FROM gl_journal_lines"));
+        assertEquals(150000L,scalar("SELECT revenue_minor FROM bakery_sales_posting_state WHERE day='2026-04-09'"));
+    }
+
     @Test public void retryingSameDailySaleDoesNotDuplicateJournal() throws Exception {
         JSONObject window=new JSONObject();window.put("cash","1200");window.put("debt","300");
         BakerySalesLedger.save(db,"2026-04-10","window",window,"owner","MAIN");
