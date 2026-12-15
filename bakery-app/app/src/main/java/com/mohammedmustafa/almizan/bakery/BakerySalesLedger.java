@@ -26,11 +26,12 @@ final class BakerySalesLedger {
         for(String line:raw.replace("\\r","").split("\\n")) {
             if(line.trim().isEmpty())continue;String[] p=line.split("\\|",-1);
             if(p.length<4)throw new IllegalArgumentException("سطر توزيع غير مكتمل؛ راجع بيانات العميل والمبالغ");
+            nonNegative(p[1],"كمية التوزيع");
             long c,b,d;
-            if(p.length>=7){c=nonNegative(p[2],"نقد التوزيع");b=nonNegative(p[3],"بنكك التوزيع");d=nonNegative(p[5],"ديون التوزيع");if(b>0&&p[4].trim().isEmpty())throw new IllegalArgumentException("رقم عملية بنكك مطلوب في التوزيع");}
-            else if(p.length>=6){c=nonNegative(p[2],"نقد التوزيع");d=nonNegative(p[3],"ديون التوزيع");b=nonNegative(p[4],"بنكك التوزيع");}
-            else if(p.length>=5){c=nonNegative(p[2],"نقد التوزيع");d=nonNegative(p[3],"ديون التوزيع");b=0;}
-            else {c=0;d=nonNegative(p[2],"قيمة بيع التوزيع القديم");b=0;}
+            if(p.length>=7){c=nonNegative(p[2],"نقد التوزيع");b=nonNegative(p[3],"بنكك التوزيع");d=nonNegative(p[5],"ديون التوزيع");nonNegative(p[6],"فرق سعر التوزيع");if(b>0&&p[4].trim().isEmpty())throw new IllegalArgumentException("رقم عملية بنكك مطلوب في التوزيع");}
+            else if(p.length>=6){c=nonNegative(p[2],"نقد التوزيع");d=nonNegative(p[3],"ديون التوزيع");b=nonNegative(p[4],"بنكك التوزيع");nonNegative(p[5],"فرق سعر التوزيع");}
+            else if(p.length>=5){c=nonNegative(p[2],"نقد التوزيع");d=nonNegative(p[3],"ديون التوزيع");b=0;nonNegative(p[4],"فرق سعر التوزيع");}
+            else {c=0;d=nonNegative(p[2],"قيمة بيع التوزيع القديم");b=0;nonNegative(p[3],"فرق سعر التوزيع");}
             cash=add(cash,c);bank=add(bank,b);debt=add(debt,d);
         }
         return new long[]{cash,bank,debt};
