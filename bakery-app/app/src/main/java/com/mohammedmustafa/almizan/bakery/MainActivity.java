@@ -1801,9 +1801,9 @@ public class MainActivity extends LocalizedActivity {
         StringBuilder report=new StringBuilder();
         Cursor c=store.getReadableDatabase().rawQuery("SELECT period_code,start_date,end_date,status FROM financial_periods ORDER BY start_date DESC",null);
         try {
-            while(c.moveToNext())report.append(c.getString(0)).append(" | ").append(c.getString(1)).append(" → ").append(c.getString(2)).append(" | ").append(c.getString(3)).append("\\n");
+            while(c.moveToNext())report.append(c.getString(0)).append(" | ").append(c.getString(1)).append(" → ").append(c.getString(2)).append(" | ").append(c.getString(3)).append("\n");
         } finally {c.close();}
-        content.addView(text(report.length()==0?"لا توجد فترات مالية مسجلة.":"الفترات المسجلة\\n"+report,14));
+        content.addView(text(report.length()==0?"لا توجد فترات مالية مسجلة.":"الفترات المسجلة\n"+report,14));
         content.addView(button("فتح فترة مالية",this::openBakeryPeriodDialog));
         content.addView(button("إقفال فترة مالية",this::closeBakeryPeriodDialog));
     }
@@ -1847,14 +1847,14 @@ public class MainActivity extends LocalizedActivity {
         try {
             GeneralLedgerReports.TrialBalance report=GeneralLedgerReports.trialBalance(store.getReadableDatabase(),
                 "0001-01-01",day,EnterpriseSession.requireBranchCode());
-            StringBuilder out=new StringBuilder("ميزان المراجعة حتى ").append(day).append("\\n\\n");
+            StringBuilder out=new StringBuilder("ميزان المراجعة حتى ").append(day).append("\n\n");
             for(GeneralLedgerReports.Line line:report.lines) {
                 if(line.debitMinor==0&&line.creditMinor==0)continue;
-                out.append(line.code).append(" — ").append(line.nameAr).append("\\nمدين: ").append(fmt(line.debitMinor))
-                    .append(" | دائن: ").append(fmt(line.creditMinor)).append("\\n");
+                out.append(line.code).append(" — ").append(line.nameAr).append("\nمدين: ").append(fmt(line.debitMinor))
+                    .append(" | دائن: ").append(fmt(line.creditMinor)).append("\n");
             }
-            out.append("\\nإجمالي المدين: ").append(fmt(report.debitMinor)).append("\\nإجمالي الدائن: ").append(fmt(report.creditMinor))
-                .append("\\n").append(report.isBalanced()?"الميزان متوازن":"الميزان غير متوازن");
+            out.append("\nإجمالي المدين: ").append(fmt(report.debitMinor)).append("\nإجمالي الدائن: ").append(fmt(report.creditMinor))
+                .append("\n").append(report.isBalanced()?"الميزان متوازن":"الميزان غير متوازن");
             new LocalizedAlertDialogBuilder(this).setTitle("ميزان المراجعة").setMessage(out.toString()).setPositiveButton("إغلاق",null).show();
         } catch(Exception ex){toast("تعذر إعداد ميزان المراجعة: "+ex.getMessage());}
     }
@@ -1871,11 +1871,11 @@ public class MainActivity extends LocalizedActivity {
                 GeneralLedgerReports.IncomeStatement report=GeneralLedgerReports.incomeStatementSummary(store.getReadableDatabase(),
                     from.getText().toString().trim(),to.getText().toString().trim(),EnterpriseSession.requireBranchCode());
                 StringBuilder out=new StringBuilder("الإيرادات: ").append(fmt(report.revenueMinor))
-                    .append("\\nالمصروفات: ").append(fmt(report.expenseMinor))
-                    .append("\\nصافي الربح: ").append(fmt(report.netProfitMinor)).append("\\n\\n");
+                    .append("\nالمصروفات: ").append(fmt(report.expenseMinor))
+                    .append("\nصافي الربح: ").append(fmt(report.netProfitMinor)).append("\n\n");
                 for(GeneralLedgerReports.Line line:report.lines)if(line.debitMinor!=0||line.creditMinor!=0)
                     out.append(line.code).append(" — ").append(line.nameAr).append(": مدين ").append(fmt(line.debitMinor))
-                        .append(" / دائن ").append(fmt(line.creditMinor)).append("\\n");
+                        .append(" / دائن ").append(fmt(line.creditMinor)).append("\n");
                 dialog.dismiss();new LocalizedAlertDialogBuilder(this).setTitle("نتيجة قائمة الدخل").setMessage(out.toString()).setPositiveButton("إغلاق",null).show();
             } catch(Exception ex){toast("تعذر إعداد قائمة الدخل: "+ex.getMessage());}
         }));
