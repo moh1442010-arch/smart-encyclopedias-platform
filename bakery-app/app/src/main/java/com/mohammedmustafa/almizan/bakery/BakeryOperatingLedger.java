@@ -25,6 +25,9 @@ final class BakeryOperatingLedger {
             try {if(state.moveToFirst()){revision=state.getLong(0);oldRef=state.isNull(1)?null:state.getString(1);oldAmount=state.getLong(2);}}
             finally {state.close();}
             if(oldAmount==amount){if(own)db.setTransactionSuccessful();return;}
+            String requiredPermission="cuts".equals(module)||"spoilage".equals(module)?"INVENTORY_WRITE":
+                "workers".equals(module)?"PAYROLL_POST":"EXPENSE_CREATE";
+            PermissionService.requirePermission(db,actor,branch,requiredPermission);
             if(oldRef!=null&&!oldRef.trim().isEmpty()) {
                 PermissionService.requirePermission(db,actor,branch,"JOURNAL_REVERSE");
                 GeneralLedger.reverseAuthorized(db,oldRef,
