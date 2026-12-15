@@ -38,7 +38,7 @@ final class BakerySalesLedger {
     }
     private static long windowBank(JSONObject w) {
         String transfers=w.optString("bank_transfers","");
-        if(transfers.trim().isEmpty()){long n=nonNegative(w.optString("bank","0"),"بنكك الشباك");if(n>0&&w.optString("bank_ref","").trim().isEmpty())throw new IllegalArgumentException("رقم عملية بنكك مطلوب لتحصيل الشباك");return n;}
+        if(transfers.trim().isEmpty()){return nonNegative(w.optString("bank","0"),"بنكك الشباك");}
         long total=0;for(String line:transfers.replace("\\r","").split("\\n")){if(line.trim().isEmpty())continue;String[] p=line.split("\\|",-1);if(p.length<2||p[1].trim().isEmpty())throw new IllegalArgumentException("رقم عملية بنكك غير مكتمل");total=add(total,nonNegative(p[0],"تحويل بنكك"));}return total;
     }
     static void save(SQLiteDatabase db,String date,String module,JSONObject payload,String actor,String branch) {
