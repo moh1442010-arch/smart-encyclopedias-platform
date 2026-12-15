@@ -1021,7 +1021,7 @@ public class MainActivity extends LocalizedActivity {
                 t("notes","ملاحظات التوزيع","")
             };
             case "expenses": return new Field[]{
-                f("meals","وجبات العمال (جنيه)"),f("maintenance","الصيانة (جنيه)"),f("purchases","المشتريات (جنيه)"),
+                f("meals","وجبات العمال (جنيه)"),f("maintenance","الصيانة (جنيه)"),f("purchases","مشتريات تشغيلية مباشرة لا تخص المخزون (جنيه)"),
                 t("rows","منصرفات أخرى — سطر لكل منصرف","البيان | المبلغ\nمثال: ماء | 2500"),
                 t("notes","ملاحظات المنصرفات","")
             };
