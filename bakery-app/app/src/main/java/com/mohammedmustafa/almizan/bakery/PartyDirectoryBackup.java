@@ -46,7 +46,7 @@ final class PartyDirectoryBackup {
         boolean own=!db.inTransaction();if(own)db.beginTransaction();
         try{
             EnterpriseSchema.ensure(db);
-            JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",2);
+            JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",3);
             JSONObject tables=new JSONObject();
             for(int i=0;i<TABLES.length;i++){
                 JSONArray rows=new JSONArray();Cursor c=db.rawQuery("SELECT * FROM "+TABLES[i],null);
@@ -70,10 +70,10 @@ final class PartyDirectoryBackup {
         }finally{if(own)db.endTransaction();}
     }
     static void validate(JSONObject root)throws Exception{
-        if(root==null||!TYPE.equals(root.optString("_type"))||(root.optInt("schema_version")!=1&&root.optInt("schema_version")!=2))throw new IllegalArgumentException("Unsupported party directory backup");
+        if(root==null||!TYPE.equals(root.optString("_type"))||(root.optInt("schema_version")<1||root.optInt("schema_version")>3))throw new IllegalArgumentException("Unsupported party directory backup");
         JSONObject tables=root.optJSONObject("tables");if(tables==null)throw new IllegalArgumentException("Party backup tables missing");
         for(int i=0;i<TABLES.length;i++){
-            JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&root.optInt("schema_version")==1&&i>=10)continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
+            JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&((root.optInt("schema_version")==1&&i>=10)||(root.optInt("schema_version")==2&&i>=19)))continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
             for(int n=0;n<rows.length();n++){
                 JSONObject row=rows.getJSONObject(n);
                 for(String col:COLUMNS[i])if(!row.has(col))throw new IllegalArgumentException("Missing party field "+TABLES[i]+"."+col);
@@ -129,7 +129,7 @@ final class PartyDirectoryBackup {
         try{
             JSONObject tables=root.getJSONObject("tables");
             for(int i=TABLES.length-1;i>=0;i--){
-                if(root.optInt("schema_version")==1&&i>=10)continue;
+                if((root.optInt("schema_version")==1&&i>=10)||(root.optInt("schema_version")==2&&i>=19))continue;
                 if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i])||"countries".equals(TABLES[i])||"company_settings".equals(TABLES[i]))continue;
                 if("chart_of_accounts".equals(TABLES[i]))clearSelfReferencingTable(db,"chart_of_accounts","id","parent_id");
                 else if("gl_journal_entries".equals(TABLES[i]))clearSelfReferencingTable(db,"gl_journal_entries","id","reversal_of");
@@ -138,7 +138,7 @@ final class PartyDirectoryBackup {
             for(String lookup:new String[]{"currencies","branches","countries","company_settings"})restoreLookupRows(db,tables,lookup);
             for(int i=0;i<TABLES.length;i++){
                 if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i])||"countries".equals(TABLES[i])||"company_settings".equals(TABLES[i]))continue;
-                JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&root.optInt("schema_version")==1&&i>=12)continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
+                JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&((root.optInt("schema_version")==1&&i>=12)||(root.optInt("schema_version")==2&&i>=19)))continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
                 for(int n=0;n<rows.length();n++){
                     JSONObject row=rows.getJSONObject(n);ContentValues v=new ContentValues();
                     for(String col:COLUMNS[i]){
