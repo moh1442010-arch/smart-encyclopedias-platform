@@ -978,6 +978,12 @@ public class MainActivity extends LocalizedActivity {
         return b;
     }
 
+    private Button actionButton(String value,Runnable action) {
+        Button b=button(value);
+        b.setOnClickListener(v->action.run());
+        return b;
+    }
+
     private void chooseDate() {
         Calendar c = Calendar.getInstance();
         try { c.setTime(new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(day)); } catch(Exception ignored) {}
@@ -1791,9 +1797,9 @@ public class MainActivity extends LocalizedActivity {
     private void openBakeryLedger() {
         base("دفتر الأستاذ العام");
         content.addView(text("دفتر المخبز مستقل عن دفتر المصنع. كل تقرير هنا يُقرأ من القيود المرحلة فقط.",15));
-        content.addView(button("إدارة الفترات المالية",this::showBakeryPeriods));
-        content.addView(button("ميزان المراجعة حتى تاريخ اليوم المختار",this::showBakeryTrialBalance));
-        content.addView(button("قائمة الدخل للفترة",this::showBakeryIncomeStatement));
+        content.addView(actionButton("إدارة الفترات المالية",this::showBakeryPeriods));
+        content.addView(actionButton("ميزان المراجعة حتى تاريخ اليوم المختار",this::showBakeryTrialBalance));
+        content.addView(actionButton("قائمة الدخل للفترة",this::showBakeryIncomeStatement));
     }
 
     private void showBakeryPeriods() {
@@ -1804,8 +1810,8 @@ public class MainActivity extends LocalizedActivity {
             while(c.moveToNext())report.append(c.getString(0)).append(" | ").append(c.getString(1)).append(" → ").append(c.getString(2)).append(" | ").append(c.getString(3)).append("\n");
         } finally {c.close();}
         content.addView(text(report.length()==0?"لا توجد فترات مالية مسجلة.":"الفترات المسجلة\n"+report,14));
-        content.addView(button("فتح فترة مالية",this::openBakeryPeriodDialog));
-        content.addView(button("إقفال فترة مالية",this::closeBakeryPeriodDialog));
+        content.addView(actionButton("فتح فترة مالية",this::openBakeryPeriodDialog));
+        content.addView(actionButton("إقفال فترة مالية",this::closeBakeryPeriodDialog));
     }
 
     private void openBakeryPeriodDialog() {
