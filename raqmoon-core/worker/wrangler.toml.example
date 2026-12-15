@@ -1,0 +1,11 @@
+name = "raqmoon-core"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+CORE_API_VERSION = "1.0.0"
+
+[[d1_databases]]
+binding = "CORE_DB"
+database_name = "raqmoon-core"
+database_id = "REPLACE_WITH_NEW_CORE_D1_DATABASE_ID"
