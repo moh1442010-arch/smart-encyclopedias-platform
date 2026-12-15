@@ -300,6 +300,20 @@ public final class UiText {
             "انقطع إرسال بيانات الطباعة عبر USB\tUSB printer data transfer was interrupted\n" +
             "خدمة USB غير متاحة\tUSB service is unavailable\n" +
             "يلزم السماح بالاتصال بأجهزة Bluetooth.\tBluetooth connection permission is required.\n";
+        entries +=
+            "فواتير مشتريات الموردين\\tSupplier Purchase Invoices\\n" +
+            "سجّل المورد مرة واحدة. ثم استخدمه في فواتير الشراء وسداد المديونية.\\tRegister each supplier once, then use the account for purchase invoices and payments.\\n" +
+            "اختر المورد\\tSelect Supplier\\nلم يتم اختيار مورد\\tNo supplier selected\\n" +
+            "رقم فاتورة المورد\\tSupplier Invoice Number\\nالكمية بثلاث خانات عشرية\\tQuantity (3 decimal places)\\n" +
+            "حفظ فاتورة الشراء وترحيلها\\tSave Purchase Invoice and Post\\n" +
+            "تم حفظ فاتورة الشراء وترحيلها. رقم الفاتورة \\tPurchase invoice saved and posted. Invoice number \\n" +
+            "لم تُحفظ فاتورة الشراء: \\tPurchase invoice was not saved: \\n" +
+            "سداد مستحقات الموردين\\tSettle Supplier Payables\\n" +
+            "اختر المورد المسجل. يُخصم السداد من رصيده ويُرحّل إلى الصندوق أو البنك والأستاذ العام في معاملة واحدة.\\tSelect a registered supplier. The payment reduces the payable balance and posts to cash or bank and the general ledger in one transaction.\\n" +
+            "مبلغ السداد\\tPayment Amount\\nرقم عملية بنكك عند التحويل\\tBankak Transfer Reference\\n" +
+            "بنكك / تحويل بنكي\\tBankak / Bank Transfer\\nحفظ سداد المورد وترحيله\\tSave Supplier Payment and Post\\n" +
+            "تم حفظ سداد المورد وترحيله. رقم العملية \\tSupplier payment saved and posted. Transaction number \\n" +
+            "لم يُحفظ سداد المورد: \\tSupplier payment was not saved: \\n";
         for (String line : entries.split("\\n")) {
             int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));
