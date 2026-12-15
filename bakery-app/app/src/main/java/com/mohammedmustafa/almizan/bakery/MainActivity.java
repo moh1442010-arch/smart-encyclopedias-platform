@@ -2440,8 +2440,16 @@ public class MainActivity extends LocalizedActivity {
                     EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
                 return;
             }
-            ContentValues cv=new ContentValues(); cv.put("day",date); cv.put("module",module); cv.put("payload",value.toString()); cv.put("updated_at",System.currentTimeMillis());
-            getWritableDatabase().insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
+            SQLiteDatabase db=getWritableDatabase();
+            boolean ledgerModule="workers".equals(module)||"expenses".equals(module)||"spoilage".equals(module);
+            if(ledgerModule)db.beginTransaction();
+            try {
+                ContentValues cv=new ContentValues(); cv.put("day",date); cv.put("module",module); cv.put("payload",value.toString()); cv.put("updated_at",System.currentTimeMillis());
+                db.insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
+                if(ledgerModule)BakeryOperatingLedger.syncDaily(db,date,module,
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                if(ledgerModule)db.setTransactionSuccessful();
+            } finally {if(ledgerModule)db.endTransaction();}
         }
 
         JSONObject getLatest(String date,String module) {
@@ -2526,6 +2534,8 @@ public class MainActivity extends LocalizedActivity {
                 db.insertWithOnConflict("records",null,ccv,SQLiteDatabase.CONFLICT_REPLACE);
                 ContentValues cutcv=new ContentValues(); cutcv.put("day",date); cutcv.put("module","cuts"); cutcv.put("payload",cuts.toString()); cutcv.put("updated_at",System.currentTimeMillis());
                 db.insertWithOnConflict("records",null,cutcv,SQLiteDatabase.CONFLICT_REPLACE);
+                BakeryOperatingLedger.syncDaily(db,date,"cuts",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                BakeryOperatingLedger.syncDaily(db,date,"spoilage",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
         }
@@ -2561,6 +2571,10 @@ public class MainActivity extends LocalizedActivity {
                 if(!closingRows.trim().isEmpty()) stockInput.put("items_rows",closingRows);
                 ContentValues cv=new ContentValues(); cv.put("day",date); cv.put("module","stock"); cv.put("payload",stockInput.toString()); cv.put("updated_at",System.currentTimeMillis());
                 db.insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
+                if(usage>0) {
+                    BakeryOperatingLedger.syncDaily(db,date,"cuts",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                    BakeryOperatingLedger.syncDaily(db,date,"spoilage",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                }
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
         }
@@ -2597,12 +2611,22 @@ public class MainActivity extends LocalizedActivity {
         }
 
         void delete(String date,String module) {
+            SQLiteDatabase db=getWritableDatabase();
             if ("window".equals(module) || "distribution".equals(module)) {
-                BakerySalesLedger.delete(getWritableDatabase(),date,module,
-                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                BakerySalesLedger.delete(db,date,module,EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
                 return;
             }
-            getWritableDatabase().delete("records","day=? AND module=?",new String[]{date,module});
+            if("cuts".equals(module)){deleteCutsWithInventory(date);return;}
+            boolean ledgerModule="workers".equals(module)||"expenses".equals(module)||"spoilage".equals(module);
+            db.beginTransaction();
+            try {
+                if("stock".equals(module)&&(usageForDate(date)>0||hasFutureStockAfter(date)))
+                    throw new IllegalStateException("لا يمكن حذف سجل المخزون المرتبط باستهلاك أو بأرصدة أيام لاحقة.");
+                db.delete("records","day=? AND module=?",new String[]{date,module});
+                if(ledgerModule)BakeryOperatingLedger.syncDaily(db,date,module,
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                db.setTransactionSuccessful();
+            } finally {db.endTransaction();}
         }
         boolean has(String date) { Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM records WHERE day=? LIMIT 1",new String[]{date}); try{return c.moveToFirst();}finally{c.close();} }
 
