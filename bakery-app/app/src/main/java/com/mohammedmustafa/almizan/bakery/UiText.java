@@ -301,6 +301,7 @@ public final class UiText {
             "خدمة USB غير متاحة\tUSB service is unavailable\n" +
             "يلزم السماح بالاتصال بأجهزة Bluetooth.\tBluetooth connection permission is required.\n";
         entries +=
+            "مشتريات تشغيلية مباشرة لا تخص المخزون (جنيه)\\tDirect operating purchases excluding inventory (SDG)\\n" +
             "فواتير مشتريات الموردين\\tSupplier Purchase Invoices\\n" +
             "سجّل كل فاتورة شراء للمورد الحالي. تُحدّث مديونية المورد ويُرحّل المخزون الخام والسداد داخل معاملة واحدة.\\tRecord each supplier purchase invoice. The payable balance and raw-material inventory journal are updated atomically with payment.\\n" +
             "اختر المورد أولاً\\tSelect a supplier first\\nحساب الطرف غير متاح\\tParty account is unavailable\\n" +
