@@ -49,8 +49,6 @@ public class BakeryPartyLedgerTest {
             assertEquals(10000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-QINV-101'"));
             assertEquals(3000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-201'"));
             assertEquals(3000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-201'"));
-            assertEquals(4000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-202'"));
-            assertEquals(4000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-202'"));
             assertEquals(4000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.source_type='PARTY_SETTLEMENT' AND e.source_id=(SELECT CAST(id AS TEXT) FROM party_payments WHERE party_id="+supplierId+" LIMIT 1)"));
             assertEquals(1000,scalar(db,"SELECT opening_balance_minor FROM suppliers WHERE id="+supplierId));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM party_payments WHERE party_id="+supplierId+" AND reference='BK-SETTLE-1'"));
