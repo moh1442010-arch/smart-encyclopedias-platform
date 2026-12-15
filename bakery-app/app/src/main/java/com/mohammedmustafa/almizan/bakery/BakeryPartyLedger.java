@@ -27,6 +27,45 @@ final class BakeryPartyLedger {
             "SUPPLIER_QUICK_INVOICE",id,"supplier-quick-invoice:"+id,actor,lines),actor);
     }
 
+    static long recordSettlement(SQLiteDatabase db,long partyId,String partyType,String direction,
+                                  long amount,String method,String currency,String reference,String date,
+                                  String actor,String branch) {
+        if(db==null||partyId<=0||amount<=0||date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))
+            throw new IllegalArgumentException("بيانات التسوية غير مكتملة");
+        if(!("CUSTOMER".equals(partyType)&&"RECEIPT".equals(direction))&&
+           !("SUPPLIER".equals(partyType)&&"PAYMENT".equals(direction)))
+            throw new IllegalArgumentException("نوع التسوية واتجاهها غير متوافقين");
+        boolean bank="BANK".equals(method)||"BANKAK".equals(method);
+        if(bank&&(reference==null||reference.trim().isEmpty()))
+            throw new IllegalArgumentException("رقم عملية بنكك مطلوب للتحصيل أو السداد البنكي");
+        if(!bank&&!"CASH".equals(method))throw new IllegalArgumentException("وسيلة السداد غير معروفة");
+        String table="CUSTOMER".equals(partyType)?"customers":"suppliers";
+        boolean own=!db.inTransaction();if(own)db.beginTransaction();
+        try {
+            long balance;String partyCurrency;
+            Cursor c=db.rawQuery("SELECT opening_balance_minor,currency_code FROM "+table+" WHERE id=? AND active=1",
+                new String[]{String.valueOf(partyId)});
+            try {
+                if(!c.moveToFirst())throw new IllegalArgumentException("العميل أو المورد غير موجود أو غير نشط");
+                balance=c.getLong(0);partyCurrency=c.getString(1);
+            } finally {c.close();}
+            if(!currency.equals(partyCurrency))throw new IllegalArgumentException("عملة التسوية يجب أن تطابق عملة حساب الطرف");
+            if(amount>balance)throw new IllegalArgumentException("مبلغ التسوية أكبر من الرصيد المستحق");
+            ContentValues balanceUpdate=new ContentValues();balanceUpdate.put("opening_balance_minor",balance-amount);
+            int changed=db.update(table,balanceUpdate,"id=? AND opening_balance_minor=?",
+                new String[]{String.valueOf(partyId),String.valueOf(balance)});
+            if(changed!=1)throw new IllegalStateException("تغير رصيد الطرف أثناء التسوية؛ أعد المحاولة");
+            ContentValues payment=new ContentValues();payment.put("party_type",partyType);payment.put("party_id",partyId);
+            payment.put("direction",direction);payment.put("payment_date",date);payment.put("amount_minor",amount);
+            payment.put("method",bank?"BANKAK":"CASH");payment.put("currency_code",currency);
+            payment.put("reference",reference==null?"":reference.trim());payment.put("created_at",System.currentTimeMillis());
+            long paymentId=db.insertOrThrow("party_payments",null,payment);
+            postPartyPayment(db,paymentId,partyType,direction,amount,bank?"BANKAK":"CASH",currency,date,actor,branch);
+            if(own)db.setTransactionSuccessful();
+            return paymentId;
+        } finally {if(own)db.endTransaction();}
+    }
+
     static void postPartyPayment(SQLiteDatabase db,long paymentId,String partyType,String direction,
                                  long amount,String method,String currency,String date,
                                  String actor,String branch) {
