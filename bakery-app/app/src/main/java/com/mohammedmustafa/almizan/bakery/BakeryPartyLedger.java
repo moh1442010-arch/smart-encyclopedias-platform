@@ -193,6 +193,12 @@ final class BakeryPartyLedger {
             date,"PARTY_SETTLEMENT",id,"party-settlement:"+id,actor,lines),actor);
     }
 
+    private static long exact(BigInteger value) {
+        if(value==null||value.signum()<0||value.compareTo(BigInteger.valueOf(Long.MAX_VALUE))>0)
+            throw new ArithmeticException("تجاوز مبلغ تكلفة الوحدة الحد الرقمي");
+        return value.longValue();
+    }
+
     private static long[] rateToBase(SQLiteDatabase db,String currency,String date) {
         if(currency==null||currency.trim().isEmpty()||date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))
             throw new IllegalArgumentException("عملة أو تاريخ العملية غير صحيح");
