@@ -11,6 +11,11 @@ public class BakerySalesLedgerTest {
         BakerySalesLedger.Totals t=BakerySalesLedger.summarize(w,d);
         assertEquals(1400L,t.cash);assertEquals(800L,t.bank);assertEquals(300L,t.receivable);assertEquals(2500L,t.revenue);
     }
+    @Test public void parsesArabicAndPersianDigits() throws Exception {
+        JSONObject w=new JSONObject();w.put("cash","١٬٢٥٠");w.put("debt","۲۰۰");
+        BakerySalesLedger.Totals t=BakerySalesLedger.summarize(w,new JSONObject());
+        assertEquals(1250L,t.cash);assertEquals(200L,t.receivable);assertEquals(1450L,t.revenue);
+    }
     @Test public void transferRowsReplaceWindowBankField() throws Exception {
         JSONObject w=new JSONObject();w.put("bank","999");w.put("bank_transfers","100|TX-1\n250|TX-2");
         BakerySalesLedger.Totals t=BakerySalesLedger.summarize(w,new JSONObject());assertEquals(350L,t.bank);assertEquals(350L,t.revenue);
