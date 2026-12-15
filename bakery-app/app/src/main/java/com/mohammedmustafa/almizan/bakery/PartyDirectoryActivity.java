@@ -59,7 +59,7 @@ public class PartyDirectoryActivity extends LocalizedActivity {
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Button print=button("🖨️ طباعة سجل العملاء والموردين والحسابات");print.setOnClickListener(v->printDirectory());root.addView(print);
         setContentView(root);
-        customersSection();suppliersSection();supplierPaymentsSection();bankAccountsSection();exchangeRatesSection();
+        customersSection();suppliersSection();supplierPurchasesSection();supplierPaymentsSection();bankAccountsSection();exchangeRatesSection();
     }
 
     private void customersSection(){
@@ -111,6 +111,30 @@ public class PartyDirectoryActivity extends LocalizedActivity {
             toast("تم حفظ حساب الاستقبال.");account.setText("");bank.setText("");iban.setText("");swift.setText("");number.setText("");refreshLists();
         }catch(Exception e){toast("لم يُحفظ الحساب: "+e.getMessage());}});body.addView(save);
         list("SELECT bank_name||' | '||account_name||' | '||currency_code||' | IBAN: '||CASE WHEN iban='' THEN 'غير مدخل' ELSE iban END FROM company_bank_accounts WHERE active=1 ORDER BY currency_code");
+    }
+
+    private void supplierPurchasesSection(){
+        heading("فواتير مشتريات الموردين");
+        body.addView(note("سجّل كل فاتورة شراء للمورد الحالي. تُحدّث مديونية المورد ويُرحّل المخزون الخام والسداد داخل معاملة واحدة."));
+        final long[] supplierId={0};final String[] currencyCode={""};
+        TextView selected=note("لم يتم اختيار مورد");
+        Button choose=button("اختيار المورد");choose.setOnClickListener(v->PartyDirectory.showSupplierPicker(this,(id,name)->{
+            supplierId[0]=id;currencyCode[0]=partyCurrency("SUPPLIER",id);selected.setText(name+" — "+currencyCode[0]);
+        }));
+        body.addView(choose);body.addView(selected);
+        EditText item=cell("الصنف"),unit=cell("الوحدة"),qty=cell("الكمية بثلاث خانات عشرية");
+        EditText total=cell("قيمة الفاتورة"),cash=cell("سداد نقدي"),bank=cell("سداد بنكك"),reference=cell("رقم عملية بنكك");
+        addHorizontal(item,unit,qty,total,cash,bank,reference);
+        Button save=button("حفظ فاتورة الشراء وترحيلها");save.setOnClickListener(v->{try{
+            if(supplierId[0]<=0||currencyCode[0].isEmpty())throw new IllegalArgumentException("اختر المورد أولاً");
+            long quantity=quantity(qty),invoiceTotal=amount(total,currencyCode[0]);
+            long cashPaid=amount(cash,currencyCode[0]),bankPaid=amount(bank,currencyCode[0]);
+            long invoiceId=BakeryPartyLedger.recordSupplierInvoice(db,supplierId[0],item.getText().toString(),
+                unit.getText().toString(),quantity,invoiceTotal,cashPaid,bankPaid,reference.getText().toString(),
+                currencyCode[0],today(),EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+            toast("تم حفظ فاتورة الشراء وترحيلها. رقم الفاتورة "+invoiceId);
+            item.setText("");unit.setText("");qty.setText("");total.setText("");cash.setText("");bank.setText("");reference.setText("");refreshLists();
+        }catch(Exception e){toast("لم تُحفظ فاتورة الشراء: "+e.getMessage());}});body.addView(save);
     }
 
     private void supplierPaymentsSection(){
