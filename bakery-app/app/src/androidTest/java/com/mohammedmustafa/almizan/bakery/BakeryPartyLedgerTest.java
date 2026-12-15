@@ -1,0 +1,63 @@
+package com.mohammedmustafa.almizan.bakery;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import net.zetetic.database.sqlcipher.SQLiteDatabase;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class BakeryPartyLedgerTest {
+    @Test public void supplierInvoicesAndPartySettlementsPostBalancedAndIdempotentEntries() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SecureDatabase.initialize(context);
+        File file=new File(context.getDatabasePath("bakery-party-ledger-test.db").getParentFile(),
+            "bakery-party-ledger-"+System.nanoTime()+".db");
+        SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(file,"bakery-party-ledger-test-key".getBytes(StandardCharsets.UTF_8),null,null);
+        try {
+            db.execSQL("PRAGMA foreign_keys=ON");
+            db.execSQL("CREATE TABLE records (day TEXT NOT NULL,module TEXT NOT NULL,payload TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(day,module))");
+            db.execSQL("CREATE TABLE inventory_usage (day TEXT PRIMARY KEY NOT NULL,flour_bags INTEGER NOT NULL DEFAULT 0,material_usage TEXT NOT NULL DEFAULT '{}')");
+            EnterpriseSchema.ensure(db);
+            ContentValues owner=new ContentValues();
+            owner.put("username","owner");owner.put("display_name","Owner");owner.put("pin_salt",new byte[16]);
+            owner.put("pin_hash",new byte[32]);owner.put("active",1);owner.put("created_at",System.currentTimeMillis());
+            db.insertOrThrow("users",null,owner);
+            db.execSQL("INSERT INTO user_roles(user_id,role_id,branch_id) SELECT u.id,r.id,b.id FROM users u,roles r,branches b WHERE u.username='owner' AND r.role_code='OWNER' AND b.branch_code='MAIN'");
+            FinancialPeriodService.open(db,"FY-PARTY","2026-01-01","2026-12-31");
+            EnterpriseSession.start("owner","MAIN");
+
+            BakeryPartyLedger.postSupplierInvoice(db,101,"2026-04-15",10000,2000,3000,5000,"SDG","owner","MAIN");
+            BakeryPartyLedger.postSupplierInvoice(db,101,"2026-04-15",10000,2000,3000,5000,"SDG","owner","MAIN");
+            BakeryPartyLedger.postPartyPayment(db,201,"CUSTOMER","RECEIPT",3000,"CASH","SDG","2026-04-15","owner","MAIN");
+            BakeryPartyLedger.postPartyPayment(db,202,"SUPPLIER","PAYMENT",4000,"BANKAK","SDG","2026-04-15","owner","MAIN");
+
+            assertEquals(3,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE status='POSTED'"));
+            assertEquals(3,scalar(db,"SELECT COUNT(*) FROM idempotency_keys WHERE operation='GL_POST'"));
+            assertEquals(10000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-QINV-101'"));
+            assertEquals(10000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-QINV-101'"));
+            assertEquals(3000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-201'"));
+            assertEquals(3000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-201'"));
+            assertEquals(4000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-202'"));
+            assertEquals(4000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='PARTY-PAY-202'"));
+        } finally {
+            EnterpriseSession.end();
+            db.close();
+            new File(file.getAbsolutePath()+"-wal").delete();
+            new File(file.getAbsolutePath()+"-shm").delete();
+            file.delete();
+        }
+    }
+
+    private long scalar(SQLiteDatabase db,String sql) {
+        Cursor c=db.rawQuery(sql,null);
+        try { assertTrue(c.moveToFirst());return c.getLong(0); }
+        finally { c.close(); }
+    }
+}
