@@ -1797,6 +1797,17 @@ public class MainActivity extends LocalizedActivity {
     private void openBakeryLedger() {
         base("دفتر الأستاذ العام");
         content.addView(text("دفتر المخبز مستقل عن دفتر المصنع. كل تقرير هنا يُقرأ من القيود المرحلة فقط.",15));
+        try {
+            BakerySalesLedger.Totals daily=BakerySalesLedger.summarize(store.get(day,"window"),store.get(day,"distribution"));
+            content.addView(text("مطابقة مبيعات اليوم — "+day+
+                "\\nالشباك + التوزيع = إجمالي المبيعات"+
+                "\\nالنقدية: "+fmt(daily.cash)+" ج"+
+                "\\nبنكك: "+fmt(daily.bank)+" ج"+
+                "\\nالديون: "+fmt(daily.receivable)+" ج"+
+                "\\nإجمالي المبيعات: "+fmt(daily.revenue)+" ج",15));
+        } catch(Exception ex) {
+            content.addView(text("تعذر مطابقة مبيعات اليوم. راجع بيانات الشباك والتوزيع: "+ex.getMessage(),14));
+        }
         content.addView(actionButton("إدارة الفترات المالية",this::showBakeryPeriods));
         content.addView(actionButton("ميزان المراجعة حتى تاريخ اليوم المختار",this::showBakeryTrialBalance));
         content.addView(actionButton("قائمة الدخل للفترة",this::showBakeryIncomeStatement));
