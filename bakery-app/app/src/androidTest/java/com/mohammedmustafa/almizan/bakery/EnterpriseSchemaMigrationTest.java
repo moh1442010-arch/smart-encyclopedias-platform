@@ -26,6 +26,13 @@ public class EnterpriseSchemaMigrationTest {
             db.execSQL("CREATE TABLE records(day TEXT NOT NULL,module TEXT NOT NULL,payload TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(day,module))");
             db.execSQL("INSERT INTO records(day,module,payload,updated_at) VALUES('2026-11-06','stock','KEEP_EXISTING_STOCK',123)");
             EnterpriseSchema.ensure(db);
+            android.content.ContentValues owner=new android.content.ContentValues();
+            owner.put("username","owner");owner.put("display_name","Owner");
+            owner.put("pin_salt",new byte[16]);owner.put("pin_hash",new byte[32]);
+            owner.put("active",1);owner.put("created_at",System.currentTimeMillis());
+            db.insertOrThrow("users",null,owner);
+            db.execSQL("INSERT INTO user_roles(user_id,role_id,branch_id) SELECT u.id,r.id,b.id FROM users u,roles r,branches b WHERE u.username='owner' AND r.role_code='OWNER' AND b.branch_code='MAIN'");
+            EnterpriseSession.start("owner","MAIN");
             Cursor old=db.rawQuery("SELECT payload FROM records WHERE day='2026-11-06' AND module='stock'",null);
             try { assertTrue(old.moveToFirst()); assertEquals("KEEP_EXISTING_STOCK",old.getString(0)); }
             finally { old.close(); }
@@ -79,6 +86,7 @@ public class EnterpriseSchemaMigrationTest {
             catch(RuntimeException expected) { orphanRejected=true; }
             assertTrue("Foreign key must reject orphan supplier payment",orphanRejected);
         } finally {
+            EnterpriseSession.end();
             db.close();
             context.deleteDatabase(name);
             context.deleteDatabase(name+"-wal");
