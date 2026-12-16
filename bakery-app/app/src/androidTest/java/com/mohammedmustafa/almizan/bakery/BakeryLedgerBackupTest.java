@@ -74,7 +74,7 @@ public class BakeryLedgerBackupTest {
 
             JSONObject snapshot=PartyDirectoryBackup.export(db);
             PartyDirectoryBackup.validate(snapshot);
-            assertEquals(4,snapshot.getInt("schema_version"));
+            assertEquals(5,snapshot.getInt("schema_version"));
 
             ContentValues changed=new ContentValues();changed.put("name","Changed Customer");
             db.update("customers",changed,"customer_code=?",new String[]{"C-BACKUP"});
