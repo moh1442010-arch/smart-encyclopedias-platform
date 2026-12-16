@@ -51,7 +51,7 @@ final class BakeryPurchaseInventory {
                     long oldQty=parseWhole(q[0]);long oldCost=parseWhole(parts[3].trim());
                     if(oldQty<0||oldCost<0)throw new IllegalStateException("رصيد أو تكلفة مخزون سالبة للصنف "+name);
                     if(oldQty>0&&oldCost<=0)throw new IllegalStateException("سعر تكلفة الرصيد الحالي غير مسجل للصنف "+name);
-                    long next=Math.addExact(oldQty,received);
+                    long next=checkedAdd(oldQty,received);
                     long weighted=weightedAverage(oldQty,oldCost,received,unitCostMinor);
                     parts[1]=next+" "+q[1].trim();parts[3]=String.valueOf(weighted);
                     if(name.contains("دقيق")||"flour".equalsIgnoreCase(name))record.put("flour",String.valueOf(next));
@@ -76,8 +76,13 @@ final class BakeryPurchaseInventory {
         }finally{if(own)db.endTransaction();}
     }
 
+    private static long checkedAdd(long a,long b) {
+        if(a<0||b<0||a>Long.MAX_VALUE-b)throw new ArithmeticException("stock quantity overflow");
+        return a+b;
+    }
+
     private static long weightedAverage(long oldQty,long oldCost,long newQty,long newCost) {
-        long totalQty=Math.addExact(oldQty,newQty);
+        long totalQty=checkedAdd(oldQty,newQty);
         BigInteger total=BigInteger.valueOf(oldQty).multiply(BigInteger.valueOf(oldCost))
             .add(BigInteger.valueOf(newQty).multiply(BigInteger.valueOf(newCost)));
         return total.add(BigInteger.valueOf(totalQty/2)).divide(BigInteger.valueOf(totalQty)).longValueExact();
