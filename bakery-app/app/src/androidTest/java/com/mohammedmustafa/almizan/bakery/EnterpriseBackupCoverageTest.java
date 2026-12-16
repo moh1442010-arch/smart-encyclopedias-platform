@@ -86,8 +86,8 @@ public class EnterpriseBackupCoverageTest {
                 "branches","financial_periods","chart_of_accounts","gl_journal_entries","gl_journal_lines","idempotency_keys",
                 "bakery_sales_posting_state","enterprise_audit_log","company_settings","countries","tax_rules","employees",
                 "payroll_periods","payroll_items","fixed_assets","depreciation_entries","bakery_operational_posting_state",
-                "roles","permissions","users","user_roles","role_permissions","sync_outbox"};
-            int[] legacyEnds={10,19,27,28};
+                "roles","permissions","users","user_roles","role_permissions","sync_outbox","bakery_inventory_receipts"};
+            int[] legacyEnds={10,19,27,28,34};
             for(int version=1;version<=4;version++) {
                 JSONObject legacy=new JSONObject(snapshot.toString());
                 legacy.put("schema_version",version);
@@ -107,6 +107,13 @@ public class EnterpriseBackupCoverageTest {
             assertTrue(snapshot.getJSONObject("tables").has("user_roles"));
             assertTrue(snapshot.getJSONObject("tables").has("role_permissions"));
             assertTrue(snapshot.getJSONObject("tables").has("sync_outbox"));
+            ContentValues receipt=new ContentValues();receipt.put("source_type","SUPPLIER_PURCHASE");receipt.put("source_id","1");
+            receipt.put("source_line_id","1");receipt.put("stock_date","2026-04-15");receipt.put("item_name","دقيق");
+            receipt.put("unit","جوال");receipt.put("quantity_milli",1000);receipt.put("total_minor",1000);
+            receipt.put("created_at",System.currentTimeMillis());db.insertOrThrow("bakery_inventory_receipts",null,receipt);
+            snapshot=PartyDirectoryBackup.export(db);
+            PartyDirectoryBackup.validate(snapshot);
+
 
             ContentValues changed=new ContentValues();changed.put("business_name","Changed");
             db.update("company_settings",changed,"id=1",null);
@@ -118,6 +125,7 @@ public class EnterpriseBackupCoverageTest {
             db.delete("tax_rules",null,null);
             db.delete("bakery_operational_posting_state",null,null);
             db.delete("sync_outbox",null,null);
+            db.delete("bakery_inventory_receipts",null,null);
             db.delete("role_permissions",null,null);
             db.delete("user_roles",null,null);
             db.delete("users",null,null);
@@ -136,6 +144,7 @@ public class EnterpriseBackupCoverageTest {
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM user_roles ur JOIN users u ON u.id=ur.user_id JOIN roles r ON r.id=ur.role_id WHERE u.username='backup-user' AND r.role_code='CASHIER'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.role_code='CASHIER' AND rp.permission_code='SALES_CREATE'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM sync_outbox WHERE event_uuid='backup-event-1'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM bakery_inventory_receipts WHERE source_id='1' AND item_name='دقيق'"));
         } finally {
             db.close();
             new File(file.getAbsolutePath()+"-wal").delete();
