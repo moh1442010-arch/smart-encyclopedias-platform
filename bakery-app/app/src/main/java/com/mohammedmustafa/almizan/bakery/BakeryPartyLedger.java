@@ -83,7 +83,9 @@ final class BakeryPartyLedger {
             ContentValues line=new ContentValues();line.put("invoice_id",invoiceId);line.put("item_name",item.trim());
             line.put("unit",unit.trim());line.put("quantity_milli",quantityMilli);line.put("unit_cost_minor",unitCost);
             line.put("line_total_minor",total);line.putNull("inventory_item_id");line.put("created_at",System.currentTimeMillis());
-            db.insertOrThrow("purchase_lines",null,line);
+            long lineId=db.insertOrThrow("purchase_lines",null,line);
+            BakeryPurchaseInventory.receive(db,"SUPPLIER_PURCHASE",String.valueOf(invoiceId),String.valueOf(lineId),
+                date,item,unit,quantityMilli,total,unitCost,actor);
             ContentValues supplierUpdate=new ContentValues();supplierUpdate.put("opening_balance_minor",balance+debt);
             if(db.update("suppliers",supplierUpdate,"id=? AND opening_balance_minor=?",
                 new String[]{String.valueOf(supplierId),String.valueOf(balance)})!=1)
