@@ -38,7 +38,7 @@ public class BakeryPartyLedgerTest {
             supplierRow.put("default_item","دقيق");supplierRow.put("default_unit","جوال");
             long supplierId=db.insertOrThrow("suppliers",null,supplierRow);
             ContentValues stockRecord=new ContentValues();stockRecord.put("day","2026-04-15");stockRecord.put("module","stock");
-            stockRecord.put("payload","{\\\"items_rows\\\":\\\"دقيق | 10 جوال | 1 | 1000\\\",\\\"flour\\\":\\\"10\\\"}");
+            stockRecord.put("payload","{\"items_rows\":\"دقيق | 10 جوال | 1 | 1000\",\"flour\":\"10\"}");
             stockRecord.put("updated_at",System.currentTimeMillis());db.insertOrThrow("records",null,stockRecord);
 
             BakeryPartyLedger.postSupplierInvoice(db,101,"2026-04-15",10000,2000,3000,5000,"SDG","owner","MAIN");
