@@ -14,7 +14,7 @@ final class BakeryPurchaseInventory {
 
     static void receive(SQLiteDatabase db,String sourceType,String sourceId,String sourceLineId,
                         String date,String item,String unit,long quantityMilli,long totalMinor,
-                        long unitCostMinor,String actor) throws Exception {
+                        long unitCostMinor,String actor) {
         if(db==null||sourceType==null||sourceId==null||sourceLineId==null||date==null||
            !date.matches("\\d{4}-\\d{2}-\\d{2}")||item==null||item.trim().isEmpty()||
            unit==null||unit.trim().isEmpty()||quantityMilli<=0||totalMinor<0||unitCostMinor<0)
@@ -31,7 +31,7 @@ final class BakeryPurchaseInventory {
             String payload;
             try{if(!stock.moveToFirst())throw new IllegalStateException("سجّل الرصيد الافتتاحي للمخزون قبل استلام مشتريات الموردين");payload=stock.getString(0);}
             finally{stock.close();}
-            JSONObject record=new JSONObject(payload);
+            JSONObject record=parse(payload);
             String rows=record.optString("items_rows","").trim();
             if(rows.isEmpty())throw new IllegalStateException("سجل أصناف المخزون ووحداتها قبل استلام فاتورة المورد");
             StringBuilder out=new StringBuilder();int matches=0;
@@ -54,13 +54,13 @@ final class BakeryPurchaseInventory {
                     long next=checkedAdd(oldQty,received);
                     long weighted=weightedAverage(oldQty,oldCost,received,unitCostMinor);
                     parts[1]=next+" "+q[1].trim();parts[3]=String.valueOf(weighted);
-                    if(name.contains("دقيق")||"flour".equalsIgnoreCase(name))record.put("flour",String.valueOf(next));
+                    if(name.contains("دقيق")||"flour".equalsIgnoreCase(name))put(record,"flour",String.valueOf(next));
                 }
                 if(out.length()>0)out.append("\n");
                 out.append(String.join(" | ",trim(parts)));
             }
             if(matches!=1)throw new IllegalStateException(matches==0?"الصنف غير موجود في سجل المخزون: "+item:"اسم الصنف مكرر في المخزون؛ وحّد سجل الصنف قبل الشراء");
-            record.put("items_rows",out.toString());
+            put(record,"items_rows",out.toString());
             ContentValues stockUpdate=new ContentValues();stockUpdate.put("day",date);stockUpdate.put("module","stock");
             stockUpdate.put("payload",record.toString());stockUpdate.put("updated_at",System.currentTimeMillis());
             db.insertWithOnConflict("records",null,stockUpdate,SQLiteDatabase.CONFLICT_REPLACE);
@@ -74,6 +74,15 @@ final class BakeryPurchaseInventory {
             audit.put("created_at",System.currentTimeMillis());db.insertOrThrow("enterprise_audit_log",null,audit);
             if(own)db.setTransactionSuccessful();
         }finally{if(own)db.endTransaction();}
+    }
+
+    private static JSONObject parse(String payload) {
+        try{return new JSONObject(payload);}
+        catch(org.json.JSONException e){throw new IllegalStateException("بيانات سجل المخزون غير صالحة",e);}
+    }
+    private static void put(JSONObject object,String key,String value) {
+        try{object.put(key,value);}
+        catch(org.json.JSONException e){throw new IllegalStateException("تعذر تحديث سجل المخزون",e);}
     }
 
     private static long checkedAdd(long a,long b) {
