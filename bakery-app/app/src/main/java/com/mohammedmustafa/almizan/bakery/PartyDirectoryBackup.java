@@ -107,6 +107,7 @@ final class PartyDirectoryBackup {
                 else if(i==31){if(row.getLong("user_id")<=0||row.getLong("role_id")<=0||row.getLong("branch_id")<=0)throw new IllegalArgumentException("Invalid user role mapping");}
                 else if(i==32){if(row.getLong("role_id")<=0||row.optString("permission_code").trim().isEmpty())throw new IllegalArgumentException("Invalid role permission mapping");}
                 else if(i==33){if(row.getLong("id")<=0||row.optString("event_uuid").trim().isEmpty()||row.optString("entity_type").trim().isEmpty()||row.optString("entity_id").trim().isEmpty()||!Arrays.asList("UPSERT","DELETE").contains(row.optString("operation")))throw new IllegalArgumentException("Invalid sync outbox event");}
+                else if(i==34){if(row.getLong("id")<=0||row.optString("source_type").trim().isEmpty()||row.optString("source_id").trim().isEmpty()||row.optString("source_line_id").trim().isEmpty()||row.optString("stock_date").trim().isEmpty()||row.optString("item_name").trim().isEmpty()||row.optString("unit").trim().isEmpty()||row.getLong("quantity_milli")<=0||row.getLong("total_minor")<0)throw new IllegalArgumentException("Invalid bakery inventory receipt");}
                 else {long id=row.getLong("id");if(id<=0)throw new IllegalArgumentException("Invalid party or ledger record ID");}
                 if("branches".equals(TABLES[i])&&row.optString("branch_code").trim().isEmpty())throw new IllegalArgumentException("Invalid branch");
                 if("financial_periods".equals(TABLES[i])&&!Arrays.asList("OPEN","CLOSING","CLOSED").contains(row.optString("status")))throw new IllegalArgumentException("Invalid financial period status");
@@ -163,7 +164,7 @@ final class PartyDirectoryBackup {
             for(String lookup:new String[]{"currencies","branches","countries","company_settings"})restoreLookupRows(db,tables,lookup);
             for(int i=0;i<TABLES.length;i++){
                 if("currencies".equals(TABLES[i])||"branches".equals(TABLES[i])||"countries".equals(TABLES[i])||"company_settings".equals(TABLES[i]))continue;
-                JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&((root.optInt("schema_version")==1&&i>=12)||(root.optInt("schema_version")<3&&i>=19)||(root.optInt("schema_version")<4&&i>=27)||(root.optInt("schema_version")<5&&i>=28)))continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
+                JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&((root.optInt("schema_version")==1&&i>=12)||(root.optInt("schema_version")<3&&i>=19)||(root.optInt("schema_version")<4&&i>=27)||(root.optInt("schema_version")<5&&i>=28)||(root.optInt("schema_version")<6&&i>=34)))continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
                 for(int n=0;n<rows.length();n++){
                     JSONObject row=rows.getJSONObject(n);ContentValues v=new ContentValues();
                     for(String col:COLUMNS[i]){
