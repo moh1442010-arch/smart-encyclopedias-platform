@@ -131,6 +131,29 @@ final class BakeryPartyLedger {
             "SUPPLIER_QUICK_INVOICE",id,"supplier-quick-invoice:"+id,actor,lines),actor);
     }
 
+    static void postSupplierOpeningBalance(SQLiteDatabase db,long supplierId,long amount,String currency,
+                                           String date,String actor,String branch) {
+        if(db==null||supplierId<=0||amount<=0||currency==null||currency.trim().isEmpty()||
+           date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))
+            throw new IllegalArgumentException("بيانات الرصيد الافتتاحي للمورد غير صحيحة");
+        Cursor supplier=db.rawQuery("SELECT currency_code FROM suppliers WHERE id=? AND active=1",
+            new String[]{String.valueOf(supplierId)});
+        try {
+            if(!supplier.moveToFirst())throw new IllegalArgumentException("المورد غير موجود أو غير نشط");
+            if(!currency.equals(supplier.getString(0)))throw new IllegalArgumentException("عملة الرصيد الافتتاحي يجب أن تطابق عملة المورد");
+        } finally {supplier.close();}
+        PermissionService.requirePermission(db,actor,branch,"PURCHASE_CREATE");
+        long[] fx=rateToBase(db,currency,date);
+        List<GeneralLedger.Line> lines=new ArrayList<>();
+        // Opening supplier liability is offset against opening equity; it is not a new-period expense.
+        lines.add(new GeneralLedger.Line("3000",branch,currency,amount,0,fx[0],fx[1]));
+        lines.add(new GeneralLedger.Line("2000",branch,currency,0,amount,fx[0],fx[1]));
+        String id=String.valueOf(supplierId);
+        GeneralLedger.postAuthorized(db,new GeneralLedger.Entry("SUP-OPEN-"+id,
+            "الرصيد الافتتاحي للمورد "+id,date,"SUPPLIER_OPENING_BALANCE",id,
+            "supplier-opening-balance:"+id,actor,lines),actor);
+    }
+
     static long recordSettlement(SQLiteDatabase db,long partyId,String partyType,String direction,
                                   long amount,String method,String currency,String reference,String date,
                                   String actor,String branch) {
