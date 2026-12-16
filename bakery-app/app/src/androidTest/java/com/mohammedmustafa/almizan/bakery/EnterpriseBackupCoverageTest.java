@@ -24,6 +24,18 @@ public class EnterpriseBackupCoverageTest {
         try {
             db.execSQL("PRAGMA foreign_keys=ON");
             EnterpriseSchema.ensure(db);
+            long mainBranch=scalar(db,"SELECT id FROM branches WHERE branch_code='MAIN'");
+            long cashierRole=scalar(db,"SELECT id FROM roles WHERE role_code='CASHIER'");
+            ContentValues user=new ContentValues();user.put("username","backup-user");user.put("display_name","Backup User");
+            user.put("pin_salt",new byte[16]);user.put("pin_hash",new byte[32]);user.put("active",1);
+            user.put("created_at",System.currentTimeMillis());
+            long userId=db.insertOrThrow("users",null,user);
+            db.execSQL("INSERT INTO user_roles(user_id,role_id,branch_id) VALUES(?,?,?)",new Object[]{userId,cashierRole,mainBranch});
+            db.execSQL("INSERT OR IGNORE INTO role_permissions(role_id,permission_code) VALUES(?,?)",new Object[]{cashierRole,"SALES_CREATE"});
+            ContentValues outbox=new ContentValues();outbox.put("event_uuid","backup-event-1");outbox.put("entity_type","customer");
+            outbox.put("entity_id","customer-1");outbox.put("operation","UPSERT");outbox.put("payload","{}");
+            outbox.put("created_at",System.currentTimeMillis());outbox.put("attempt_count",0);outbox.put("last_error","");
+            db.insertOrThrow("sync_outbox",null,outbox);
             ContentValues settings=new ContentValues();settings.put("business_name","مخبز الاختبار");
             db.update("company_settings",settings,"id=1",null);
 
@@ -74,6 +86,12 @@ public class EnterpriseBackupCoverageTest {
             assertTrue(snapshot.getJSONObject("tables").has("tax_rules"));
             assertTrue(snapshot.getJSONObject("tables").has("countries"));
             assertTrue(snapshot.getJSONObject("tables").has("bakery_operational_posting_state"));
+            assertTrue(snapshot.getJSONObject("tables").has("users"));
+            assertTrue(snapshot.getJSONObject("tables").has("roles"));
+            assertTrue(snapshot.getJSONObject("tables").has("permissions"));
+            assertTrue(snapshot.getJSONObject("tables").has("user_roles"));
+            assertTrue(snapshot.getJSONObject("tables").has("role_permissions"));
+            assertTrue(snapshot.getJSONObject("tables").has("sync_outbox"));
 
             ContentValues changed=new ContentValues();changed.put("business_name","Changed");
             db.update("company_settings",changed,"id=1",null);
@@ -84,6 +102,12 @@ public class EnterpriseBackupCoverageTest {
             db.delete("employees",null,null);
             db.delete("tax_rules",null,null);
             db.delete("bakery_operational_posting_state",null,null);
+            db.delete("sync_outbox",null,null);
+            db.delete("role_permissions",null,null);
+            db.delete("user_roles",null,null);
+            db.delete("users",null,null);
+            db.delete("permissions",null,null);
+            db.delete("roles",null,null);
 
             PartyDirectoryBackup.restore(db,snapshot);
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM company_settings WHERE business_name='مخبز الاختبار'"));
@@ -93,6 +117,10 @@ public class EnterpriseBackupCoverageTest {
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM fixed_assets WHERE asset_code='AST-BACKUP'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM depreciation_entries WHERE journal_ref='DEP-BACKUP'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM bakery_operational_posting_state WHERE entry_ref='BAK-OPS-WORKERS-20260415-R2'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM users WHERE username='backup-user' AND length(pin_salt)=16 AND length(pin_hash)=32"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM user_roles ur JOIN users u ON u.id=ur.user_id JOIN roles r ON r.id=ur.role_id WHERE u.username='backup-user' AND r.role_code='CASHIER'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.role_code='CASHIER' AND rp.permission_code='SALES_CREATE'"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM sync_outbox WHERE event_uuid='backup-event-1'"));
         } finally {
             db.close();
             new File(file.getAbsolutePath()+"-wal").delete();

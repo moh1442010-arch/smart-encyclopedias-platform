@@ -112,6 +112,7 @@ final class BakeryOperatingLedger {
             String name=p[0].trim();long used=usage.optLong(name,0);
             if(used<0)throw new IllegalArgumentException("كمية استهلاك سالبة");
             long price=whole(p[3],"سعر وحدة المخزون");
+            if(used>0&&price==0)throw new IllegalStateException("لا يمكن ترحيل استهلاك مادة دون تكلفة وحدة مسجلة: "+name);
             total=add(total,multiply(used,price));found.add(name);
         }
         java.util.Iterator<String> keys=usage.keys();

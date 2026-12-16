@@ -41,6 +41,14 @@ public class BakeryOperatingLedgerTest {
             ContentValues usage=new ContentValues();usage.put("day","2026-04-15");usage.put("flour_bags",4);
             usage.put("material_usage","{\"دقيق\":4}");db.insertOrThrow("inventory_usage",null,usage);
 
+            putRecord(db,"stock","{\"items_rows\":\"دقيق | 100 جوال | 1 | 0\"}");
+            boolean missingCostRejected=false;
+            try { BakeryOperatingLedger.syncDaily(db,"2026-04-15","cuts","owner","MAIN"); }
+            catch(IllegalStateException expected) { missingCostRejected=true; }
+            assertTrue("Material usage without a recorded unit cost must not post as zero-value consumption",missingCostRejected);
+            assertEquals(0,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries"));
+            putRecord(db,"stock","{\"items_rows\":\"دقيق | 100 جوال | 1 | 500\"}");
+
             for(String module:new String[]{"cuts","workers","expenses","spoilage"})
                 BakeryOperatingLedger.syncDaily(db,"2026-04-15",module,"owner","MAIN");
             assertEquals(4,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE status='POSTED'"));
