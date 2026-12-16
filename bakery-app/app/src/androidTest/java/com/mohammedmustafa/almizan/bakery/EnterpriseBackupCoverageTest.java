@@ -81,6 +81,21 @@ public class EnterpriseBackupCoverageTest {
 
             JSONObject snapshot=PartyDirectoryBackup.export(db);
             PartyDirectoryBackup.validate(snapshot);
+            String[] tableNames={"customers","suppliers","company_bank_accounts","party_payments","party_opening_payments",
+                "supplier_quick_invoices","purchase_invoices","purchase_lines","supplier_payments","exchange_rates","currencies",
+                "branches","financial_periods","chart_of_accounts","gl_journal_entries","gl_journal_lines","idempotency_keys",
+                "bakery_sales_posting_state","enterprise_audit_log","company_settings","countries","tax_rules","employees",
+                "payroll_periods","payroll_items","fixed_assets","depreciation_entries","bakery_operational_posting_state",
+                "roles","permissions","users","user_roles","role_permissions","sync_outbox"};
+            int[] legacyEnds={10,19,27,28};
+            for(int version=1;version<=4;version++) {
+                JSONObject legacy=new JSONObject(snapshot.toString());
+                legacy.put("schema_version",version);
+                JSONObject legacyTables=legacy.getJSONObject("tables");
+                for(int index=legacyEnds[version-1];index<tableNames.length;index++)legacyTables.remove(tableNames[index]);
+                PartyDirectoryBackup.validate(legacy);
+            }
+
             assertTrue(snapshot.getJSONObject("tables").has("payroll_items"));
             assertTrue(snapshot.getJSONObject("tables").has("fixed_assets"));
             assertTrue(snapshot.getJSONObject("tables").has("tax_rules"));
