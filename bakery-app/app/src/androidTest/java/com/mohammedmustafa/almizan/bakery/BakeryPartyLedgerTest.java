@@ -64,6 +64,12 @@ public class BakeryPartyLedgerTest {
             assertEquals(5000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.entry_ref='SUP-PUR-"+purchaseId+"'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM party_payments WHERE party_id="+supplierId+" AND reference='BK-SETTLE-1'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id JOIN chart_of_accounts a ON a.id=l.account_id WHERE e.entry_ref='SUP-QINV-101' AND a.account_code='1210'"));
+            long openingSupplier=PartyDirectory.saveSupplier(db,"مورد رصيد افتتاحي","249900000102","","",0,7000,0,0,"","SDG");
+            assertEquals(7000,scalar(db,"SELECT opening_balance_minor FROM suppliers WHERE id="+openingSupplier));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM gl_journal_entries WHERE source_type='SUPPLIER_OPENING_BALANCE' AND source_id='"+openingSupplier+"' AND status='POSTED'"));
+            assertEquals(7000,scalar(db,"SELECT SUM(base_debit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.source_type='SUPPLIER_OPENING_BALANCE' AND e.source_id='"+openingSupplier+"'"));
+            assertEquals(7000,scalar(db,"SELECT SUM(base_credit_minor) FROM gl_journal_lines l JOIN gl_journal_entries e ON e.id=l.entry_id WHERE e.source_type='SUPPLIER_OPENING_BALANCE' AND e.source_id='"+openingSupplier+"'"));
+
         } finally {
             EnterpriseSession.end();
             db.close();
