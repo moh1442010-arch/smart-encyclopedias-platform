@@ -305,7 +305,13 @@ jobs:
             adb install -r bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm list instrumentation | tr -d '\r' | grep -F "com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner"
             adb shell am instrument -w com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner
-            adb install -r bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
+            # Instrumentation uses the debug-signed target. Remove it before installing the release-signed APK.
+            adb uninstall com.mohammedmustafa.almizan.bakery
+            if adb shell pm path com.mohammedmustafa.almizan.bakery | grep -q ".apk"; then
+              echo "Debug-signed package is still installed; refusing a mismatched-signature update."
+              exit 1
+            fi
+            adb install bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
             sleep 8
@@ -342,7 +348,13 @@ jobs:
             adb install -r bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell pm list instrumentation | tr -d '\r' | grep -F "com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner"
             adb shell am instrument -w com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner
-            adb install -r bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
+            # Instrumentation uses the debug-signed target. Remove it before installing the release-signed APK.
+            adb uninstall com.mohammedmustafa.almizan.bakery
+            if adb shell pm path com.mohammedmustafa.almizan.bakery | grep -q ".apk"; then
+              echo "Debug-signed package is still installed; refusing a mismatched-signature update."
+              exit 1
+            fi
+            adb install bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
             sleep 8
