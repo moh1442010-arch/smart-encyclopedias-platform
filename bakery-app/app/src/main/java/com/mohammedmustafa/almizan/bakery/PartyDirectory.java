@@ -134,6 +134,12 @@ final class PartyDirectory {
                 invoice.put("created_at",System.currentTimeMillis());
                 long invoiceId=db.insertOrThrow("supplier_quick_invoices",null,invoice);
                 BakeryPartyLedger.postSupplierInvoice(db,invoiceId,invoiceDate,invoiceTotal,paidCash,paidBank,debt,currency,actor,branch);
+                String stockUnit=safe(unit);
+                if(stockUnit.isEmpty())throw new IllegalArgumentException("حدد وحدة الصنف قبل تسجيل كمية مشتراة");
+                long unitCost=java.math.BigInteger.valueOf(invoiceTotal).multiply(java.math.BigInteger.valueOf(1000))
+                    .add(java.math.BigInteger.valueOf(quantityMilli/2)).divide(java.math.BigInteger.valueOf(quantityMilli)).longValueExact();
+                BakeryPurchaseInventory.receive(db,"SUPPLIER_QUICK",String.valueOf(invoiceId),"1",
+                    invoiceDate,item,stockUnit,quantityMilli,invoiceTotal,unitCost,actor);
             } else if(debt>0) {
                 BakeryPartyLedger.postSupplierOpeningBalance(db,id,debt,currency,invoiceDate,actor,branch);
             }
