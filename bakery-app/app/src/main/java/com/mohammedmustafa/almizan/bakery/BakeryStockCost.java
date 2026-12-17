@@ -27,7 +27,7 @@ final class BakeryStockCost {
 
     static long majorToMinor(long major,int scale) {
         if(major<0||scale<0||scale>4)throw new IllegalArgumentException("تكلفة المخزون غير صحيحة");
-        return Math.multiplyExact(major,BigInteger.TEN.pow(scale).longValueExact());
+        return EnterpriseMath.toLongExact(BigInteger.valueOf(major).multiply(BigInteger.TEN.pow(scale)));
     }
 
     static long legacyUnitCostMinor(SQLiteDatabase db,String legacyMajor) {
@@ -38,7 +38,8 @@ final class BakeryStockCost {
     static long weightedAverage(long oldQty,long oldUnitCostMinor,long newQty,long newUnitCostMinor) {
         if(oldQty<0||newQty<=0||oldUnitCostMinor<0||newUnitCostMinor<0)
             throw new IllegalArgumentException("مدخلات متوسط تكلفة المخزون غير صحيحة");
-        long totalQty=Math.addExact(oldQty,newQty);
+        if(oldQty>Long.MAX_VALUE-newQty)throw new ArithmeticException("stock quantity overflow");
+        long totalQty=oldQty+newQty;
         BigInteger numerator=BigInteger.valueOf(oldQty).multiply(BigInteger.valueOf(oldUnitCostMinor))
             .add(BigInteger.valueOf(newQty).multiply(BigInteger.valueOf(newUnitCostMinor)));
         BigInteger rounded=numerator.add(BigInteger.valueOf(totalQty/2)).divide(BigInteger.valueOf(totalQty));
