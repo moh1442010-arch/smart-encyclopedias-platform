@@ -38,7 +38,7 @@ final class BakeryPurchaseInventory {
             String normalizedItem=item.trim().toLowerCase(Locale.ROOT);
             String normalizedUnit=unit.trim().toLowerCase(Locale.ROOT);
             long received=quantityMilli/1000L;
-            for(String line:rows.replace("\\r\\n","\\n").replace('\\r','\\n').split("\\n")) {
+            for(String line:rows.replace("\r\n","\n").replace('\r','\n').split("\n")) {
                 if(line.trim().isEmpty())continue;
                 String[] parts=line.split("\\|",-1);
                 if(parts.length<4)throw new IllegalStateException("صيغة صنف المخزون غير مكتملة");
@@ -56,7 +56,7 @@ final class BakeryPurchaseInventory {
                     parts[1]=next+" "+q[1].trim();parts[3]=String.valueOf(weighted);
                     if(name.contains("دقيق")||"flour".equalsIgnoreCase(name))put(record,"flour",String.valueOf(next));
                 }
-                if(out.length()>0)out.append("\\n");
+                if(out.length()>0)out.append("\n");
                 out.append(String.join(" | ",trim(parts)));
             }
             if(matches!=1)throw new IllegalStateException(matches==0?"الصنف غير موجود في سجل المخزون: "+item:"اسم الصنف مكرر في المخزون؛ وحّد سجل الصنف قبل الشراء");
