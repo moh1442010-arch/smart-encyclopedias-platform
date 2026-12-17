@@ -82,6 +82,8 @@ final class FactoryBackup {
         SQLiteDatabase db = open(context,databaseName);
         try {
             ensureSchema(db);
+            db.beginTransaction();
+            try {
             JSONObject root = new JSONObject();
             root.put("_type", TYPE);
             root.put("schema_version", 10);
@@ -111,7 +113,9 @@ final class FactoryBackup {
             root.put("tables", tables);
             // Factory-local users, roles, permissions, periods, GL and audit data travel with the factory snapshot.
             root.put("enterprise_snapshot",PartyDirectoryBackup.export(db));
+            db.setTransactionSuccessful();
             return root;
+            } finally { db.endTransaction(); }
         } finally { db.close(); }
     }
 
