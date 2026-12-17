@@ -110,7 +110,7 @@ public class EnterpriseBackupCoverageTest {
             ContentValues receipt=new ContentValues();receipt.put("source_type","SUPPLIER_PURCHASE");receipt.put("source_id","1");
             receipt.put("source_line_id","1");receipt.put("stock_date","2026-04-15");receipt.put("item_name","دقيق");
             receipt.put("unit","جوال");receipt.put("quantity_milli",1000);receipt.put("total_minor",1000);
-            receipt.put("transaction_currency_code","USD");receipt.put("fx_rate_num",600);receipt.put("fx_rate_den",1);
+            receipt.put("transaction_currency_code","SAR");receipt.put("fx_rate_num",600);receipt.put("fx_rate_den",1);
             receipt.put("base_total_minor",6000);receipt.put("base_unit_cost_minor",600);
             receipt.put("created_at",System.currentTimeMillis());db.insertOrThrow("bakery_inventory_receipts",null,receipt);
             snapshot=PartyDirectoryBackup.export(db);
@@ -153,7 +153,7 @@ public class EnterpriseBackupCoverageTest {
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM user_roles ur JOIN users u ON u.id=ur.user_id JOIN roles r ON r.id=ur.role_id WHERE u.username='backup-user' AND r.role_code='CASHIER'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id WHERE r.role_code='CASHIER' AND rp.permission_code='SALES_CREATE'"));
             assertEquals(1,scalar(db,"SELECT COUNT(*) FROM sync_outbox WHERE event_uuid='backup-event-1'"));
-            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM bakery_inventory_receipts WHERE source_id='1' AND item_name='دقيق' AND transaction_currency_code='USD' AND fx_rate_num=600 AND base_total_minor=6000 AND base_unit_cost_minor=600"));
+            assertEquals(1,scalar(db,"SELECT COUNT(*) FROM bakery_inventory_receipts WHERE source_id='1' AND item_name='دقيق' AND transaction_currency_code='SAR' AND fx_rate_num=600 AND base_total_minor=6000 AND base_unit_cost_minor=600"));
         } finally {
             db.close();
             new File(file.getAbsolutePath()+"-wal").delete();
