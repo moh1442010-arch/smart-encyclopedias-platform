@@ -1141,6 +1141,9 @@ public class MainActivity extends LocalizedActivity {
         Button add=button("＋ إضافة مادة للمخزون"); add.setOnClickListener(v->addInventoryRow(table,rows,"","","","")); box.addView(add);
         box.addView(text("المعدات (اختياري)",14)); EditText equipment=inventoryCell(saved.optString("equipment",""),"اسم المعدة وحالتها",false); box.addView(equipment);
         box.addView(text("ملاحظات المخزن",14)); EditText notes=inventoryCell(saved.optString("notes",""),"ملاحظات",false); box.addView(notes);
+        final JSONObject savedStockForCost;
+        try { savedStockForCost=new JSONObject(saved.toString()); }
+        catch(Exception ex) { toast("تعذر تثبيت تكلفة المخزون الحالية للتحرير."); return; }
         AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("📦 المخزن والتكلفة حسب الاستهلاك — "+day).setView(scroll).setNegativeButton("إلغاء",null).setPositiveButton("حفظ جدول المخزون",null).create();
         dialog.setOnShowListener(ignored->{
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -1155,7 +1158,7 @@ public class MainActivity extends LocalizedActivity {
                 }
                 JSONObject record=new JSONObject(); record.put("items_rows",textRows.toString());
                 int currencyScale=BakeryStockCost.minorUnits(store.getReadableDatabase(),BakeryStockCost.baseCurrency(store.getReadableDatabase()));
-                record.put("unit_cost_minor",BakeryStockCost.reconcileEditedPrices(saved,textRows.toString(),currencyScale));
+                record.put("unit_cost_minor",BakeryStockCost.reconcileEditedPrices(savedStockForCost,textRows.toString(),currencyScale));
                 record.put("equipment",equipment.getText().toString().trim()); record.put("notes",notes.getText().toString().trim());
                 validateStockRows(record.optString("items_rows",""));
                 record.put("flour",String.valueOf(stockFlourQuantity(record)));
