@@ -16,6 +16,19 @@ final class FactoryEmployeeAccounts {
     private static final String[] ROLE_LABELS={"مدير","محاسب","أمين مخزن","كاشير","مراجع"};
     private FactoryEmployeeAccounts() {}
 
+    static void authenticate(Activity activity,SQLiteDatabase factoryDb,String username,Runnable onSuccess) {
+        EditText pin=new EditText(activity);pin.setSingleLine(true);
+        pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        pin.setHint("الرقم السري الخاص بحساب المصنع");
+        new LocalizedAlertDialogBuilder(activity).setTitle("التحقق من حساب المصنع")
+            .setMessage("أدخل الرقم السري المحفوظ في حسابات المصنع. لا تُستخدم كلمة مرور المخبز للتحقق هنا.")
+            .setView(pin).setCancelable(false).setNegativeButton("إلغاء",(dialog,which)->activity.finish())
+            .setPositiveButton("دخول",(dialog,which)->{
+                if(EnterpriseUserService.authenticate(factoryDb,username,pin.getText().toString()))onSuccess.run();
+                else android.widget.Toast.makeText(activity,"رقم المصنع السري غير صحيح أو الحساب معطل.",android.widget.Toast.LENGTH_LONG).show();
+            }).show();
+    }
+
     static void show(Activity activity,SQLiteDatabase factoryDb,String actor) {
         PermissionService.requirePermission(factoryDb,actor,"MAIN","USERS_MANAGE");
         LinearLayout form=new LinearLayout(activity);form.setOrientation(LinearLayout.VERTICAL);
