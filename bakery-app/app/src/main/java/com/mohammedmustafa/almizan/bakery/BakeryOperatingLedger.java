@@ -88,13 +88,13 @@ final class BakeryOperatingLedger {
             }
             return toMinor(db,total);
         }
-        if("cuts".equals(module)) return toMinor(db,materialConsumptionCost(db,date));
+        if("cuts".equals(module)) return materialConsumptionCost(db,date);
         long spoiled=whole(record.optString("loaves","0"),"عدد التالف");
         if(spoiled==0)return 0;
         long produced=productionLoaves(record(db,date,"cuts"));
         if(produced<=0||spoiled>produced)throw new IllegalArgumentException("عدد التالف يجب ألا يتجاوز إنتاج اليوم");
-        long cost=materialConsumptionCost(db,date);
-        return toMinor(db,divideRounded(BigInteger.valueOf(cost).multiply(BigInteger.valueOf(spoiled)),BigInteger.valueOf(produced)));
+        long costMinor=materialConsumptionCost(db,date);
+        return divideRounded(BigInteger.valueOf(costMinor).multiply(BigInteger.valueOf(spoiled)),BigInteger.valueOf(produced));
     }
 
     private static long materialConsumptionCost(SQLiteDatabase db,String date) {
@@ -106,19 +106,19 @@ final class BakeryOperatingLedger {
         if(usage.length()==0)return 0;
         JSONObject stock=record(db,date,"stock");String raw=stock.optString("items_rows","");
         if(raw.trim().isEmpty())throw new IllegalStateException("لا يمكن تقييم استهلاك المواد دون سجل مخزون وأسعار وحدات");
-        long total=0;java.util.HashSet<String> found=new java.util.HashSet<>();
+        long totalMinor=0;java.util.HashSet<String> found=new java.util.HashSet<>();
         for(String row:lines(raw)) {
             String[] p=row.split("\\|",-1);if(p.length<4)throw new IllegalArgumentException("سطر مخزون غير مكتمل لتقييم التكلفة");
             String name=p[0].trim();long used=usage.optLong(name,0);
             if(used<0)throw new IllegalArgumentException("كمية استهلاك سالبة");
-            long price=whole(p[3],"سعر وحدة المخزون");
-            if(used>0&&price==0)throw new IllegalStateException("لا يمكن ترحيل استهلاك مادة دون تكلفة وحدة مسجلة: "+name);
-            total=add(total,multiply(used,price));found.add(name);
+            long unitCostMinor=BakeryStockCost.unitCostMinor(db,stock,name,p[3]);
+            if(used>0&&unitCostMinor==0)throw new IllegalStateException("لا يمكن ترحيل استهلاك مادة دون تكلفة وحدة مسجلة: "+name);
+            totalMinor=add(totalMinor,multiply(used,unitCostMinor));found.add(name);
         }
         java.util.Iterator<String> keys=usage.keys();
         while(keys.hasNext()){String name=keys.next();if(usage.optLong(name,0)>0&&!found.contains(name))
             throw new IllegalStateException("صنف مستهلك غير موجود في سجل المخزون: "+name);}
-        return total;
+        return totalMinor;
     }
 
     private static long productionLoaves(JSONObject cuts) {
