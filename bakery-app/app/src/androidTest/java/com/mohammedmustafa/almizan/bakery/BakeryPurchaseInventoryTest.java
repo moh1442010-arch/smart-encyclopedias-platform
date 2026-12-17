@@ -58,7 +58,10 @@ public class BakeryPurchaseInventoryTest {
         try {
             db=SecureDatabase.open(context,name);EnterpriseSchema.ensure(db);
             db.execSQL("UPDATE currencies SET active=1 WHERE code='USD'");
-            assertThrows(IllegalStateException.class,()->BakeryStockCost.purchaseUnitCostInBaseMinor(db,"2026-12-17","USD",100));
+            try {
+                BakeryStockCost.purchaseUnitCostInBaseMinor(db,"2026-12-17","USD",100);
+                fail("missing dated FX rate must be rejected");
+            } catch(IllegalStateException expected) { }
         } finally {if(db!=null)db.close();context.deleteDatabase(name);context.deleteDatabase(name+"-wal");context.deleteDatabase(name+"-shm");}
     }
 }
