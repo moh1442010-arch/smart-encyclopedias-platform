@@ -136,8 +136,11 @@ final class PartyDirectory {
                 BakeryPartyLedger.postSupplierInvoice(db,invoiceId,invoiceDate,invoiceTotal,paidCash,paidBank,debt,currency,actor,branch);
                 String stockUnit=safe(unit);
                 if(stockUnit.isEmpty())throw new IllegalArgumentException("حدد وحدة الصنف قبل تسجيل كمية مشتراة");
-                long unitCost=java.math.BigInteger.valueOf(invoiceTotal).multiply(java.math.BigInteger.valueOf(1000))
-                    .add(java.math.BigInteger.valueOf(quantityMilli/2)).divide(java.math.BigInteger.valueOf(quantityMilli)).longValueExact();
+                java.math.BigInteger unitCostValue=java.math.BigInteger.valueOf(invoiceTotal).multiply(java.math.BigInteger.valueOf(1000))
+                    .add(java.math.BigInteger.valueOf(quantityMilli/2)).divide(java.math.BigInteger.valueOf(quantityMilli));
+                if(unitCostValue.signum()<0||unitCostValue.compareTo(java.math.BigInteger.valueOf(Long.MAX_VALUE))>0)
+                    throw new ArithmeticException("تجاوز مبلغ تكلفة الوحدة الحد الرقمي");
+                long unitCost=unitCostValue.longValue();
                 BakeryPurchaseInventory.receive(db,"SUPPLIER_QUICK",String.valueOf(invoiceId),"1",
                     invoiceDate,item,stockUnit,quantityMilli,invoiceTotal,unitCost,actor);
             } else if(debt>0) {
