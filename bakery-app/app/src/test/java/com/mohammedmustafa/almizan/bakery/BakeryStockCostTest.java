@@ -40,4 +40,13 @@ public class BakeryStockCostTest {
     public void rejectsNegativeUnitCost() {
         BakeryStockCost.weightedAverage(1,1000,1,-1);
     }
+    @Test public void decimalUnitPriceIsDisplayedAndParsedAtCurrencyPrecision() throws Exception {
+        assertEquals("125.5",BakeryStockCost.formatMajor(12550L,2));
+        JSONObject previous=new JSONObject();
+        previous.put("items_rows","دقيق | 10 جوال | 1 | 125.5");
+        JSONObject costs=new JSONObject();costs.put("دقيق",12550L);previous.put("unit_cost_minor",costs);
+        JSONObject changed=BakeryStockCost.reconcileEditedPrices(previous,"دقيق | 9 جوال | 1 | 130.25",2);
+        assertEquals(13025L,changed.getLong("دقيق"));
+    }
+
 }
