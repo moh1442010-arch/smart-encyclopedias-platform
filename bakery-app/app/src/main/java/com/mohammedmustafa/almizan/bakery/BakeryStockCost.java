@@ -30,6 +30,11 @@ final class BakeryStockCost {
         return EnterpriseMath.toLongExact(BigInteger.valueOf(major).multiply(BigInteger.TEN.pow(scale)));
     }
 
+    static String formatMajor(long amountMinor,int scale) {
+        if(amountMinor<0||scale<0||scale>4)throw new IllegalArgumentException("تكلفة المخزون غير صحيحة");
+        return new java.math.BigDecimal(amountMinor).movePointLeft(scale).stripTrailingZeros().toPlainString();
+    }
+
     static long legacyUnitCostMinor(SQLiteDatabase db,String legacyMajor) {
         long major=LocalizedNumberParser.parseWhole(legacyMajor==null||legacyMajor.trim().isEmpty()?"0":legacyMajor.trim());
         return majorToMinor(major,minorUnits(db,baseCurrency(db)));
@@ -99,8 +104,8 @@ final class BakeryStockCost {
             String name=p[0].trim(),price=p[3].trim();
             String old=oldPrices.get(name);
             if(old==null||!old.equals(price)) {
-                long major=LocalizedNumberParser.parseWhole(price);
-                try{result.put(name,majorToMinor(major,scale));}
+                long minor=LocalizedNumberParser.parseScaled(price,scale);
+                try{result.put(name,minor);}
                 catch(Exception e){throw new IllegalArgumentException("سعر وحدة غير صالح للصنف "+name,e);}
             } else if(!result.has(name)) {
                 long major=LocalizedNumberParser.parseWhole(price);
