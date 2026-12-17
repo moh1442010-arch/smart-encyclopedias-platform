@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 public class BakeryStockCostTest {
     @Test public void legacyWholeMajorUnitCostConvertsToCurrencyMinorUnits() {
         assertEquals(60000L, BakeryStockCost.majorToMinor(60000L,0));
-        assertEquals(12550L, BakeryStockCost.majorToMinor(125L,2));
+        assertEquals(12500L, BakeryStockCost.majorToMinor(125L,2));
     }
 
     @Test public void weightedAverageUsesOneConsistentMinorUnitScale() {
