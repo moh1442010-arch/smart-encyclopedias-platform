@@ -52,10 +52,14 @@ final class BakeryStockCost {
         if(base.equals(transactionCurrency))return new long[]{1,1};
         Cursor rate=db.rawQuery("SELECT rate_num,rate_den FROM exchange_rates WHERE base_code=? AND quote_code=? AND effective_at<=? ORDER BY effective_at DESC,id DESC LIMIT 1",
             new String[]{transactionCurrency,base,date});
+        try { if(rate.moveToFirst())return new long[]{rate.getLong(0),rate.getLong(1)}; }
+        finally { rate.close(); }
+        Cursor inverse=db.rawQuery("SELECT rate_num,rate_den FROM exchange_rates WHERE base_code=? AND quote_code=? AND effective_at<=? ORDER BY effective_at DESC,id DESC LIMIT 1",
+            new String[]{base,transactionCurrency,date});
         try {
-            if(!rate.moveToFirst())throw new IllegalStateException("لا يوجد سعر صرف معتمد من "+transactionCurrency+" إلى "+base+" بتاريخ "+date);
-            return new long[]{rate.getLong(0),rate.getLong(1)};
-        } finally { rate.close(); }
+            if(inverse.moveToFirst())return new long[]{inverse.getLong(1),inverse.getLong(0)};
+        } finally { inverse.close(); }
+        throw new IllegalStateException("لا يوجد سعر صرف معتمد من "+transactionCurrency+" إلى "+base+" بتاريخ "+date);
     }
 
     static long purchaseUnitCostInBaseMinor(SQLiteDatabase db,String date,String transactionCurrency,long unitCostMinor) {
