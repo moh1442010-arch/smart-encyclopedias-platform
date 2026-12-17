@@ -1154,6 +1154,8 @@ public class MainActivity extends LocalizedActivity {
                     textRows.append(name).append(" | ").append(qty).append(" | ").append(consumption).append(" | ").append(price);
                 }
                 JSONObject record=new JSONObject(); record.put("items_rows",textRows.toString());
+                int currencyScale=BakeryStockCost.minorUnits(store.getReadableDatabase(),BakeryStockCost.baseCurrency(store.getReadableDatabase()));
+                record.put("unit_cost_minor",BakeryStockCost.reconcileEditedPrices(saved,textRows.toString(),currencyScale));
                 record.put("equipment",equipment.getText().toString().trim()); record.put("notes",notes.getText().toString().trim());
                 validateStockRows(record.optString("items_rows",""));
                 record.put("flour",String.valueOf(stockFlourQuantity(record)));
