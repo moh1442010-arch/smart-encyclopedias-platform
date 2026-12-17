@@ -25,7 +25,7 @@ concurrency:
 jobs:
   build:
     # Only the dedicated device-review branch may build an APK; this workflow never publishes a commercial release.
-    if: github.ref == 'refs/heads/review/bakery-2.8.1-device-acceptance' || github.ref == 'refs/heads/feature/bakery-2.8.3-bilingual-ui' || github.event.pull_request.head.ref == 'review/bakery-2.8.1-device-acceptance' || github.event.pull_request.head.ref == 'feature/bakery-2.8.3-bilingual-ui'
+    if: github.ref == 'refs/heads/review/bakery-2.8.1-device-acceptance' || github.ref == 'refs/heads/feature/bakery-2.8.3-bilingual-ui' || github.ref == 'refs/heads/feature/bakery-atomic-sales-distribution-ledger' || github.event.pull_request.head.ref == 'review/bakery-2.8.1-device-acceptance' || github.event.pull_request.head.ref == 'feature/bakery-2.8.3-bilingual-ui' || github.event.pull_request.head.ref == 'feature/bakery-atomic-sales-distribution-ledger'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -139,7 +139,10 @@ jobs:
           grep -Fq 'CREATE TABLE IF NOT EXISTS sales_returns' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
           grep -Fq 'CREATE TABLE IF NOT EXISTS work_orders' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
           grep -Fq 'CREATE TABLE IF NOT EXISTS journal_entries' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryLedgerActivity.java
-          grep -Fq 'root.put("schema_version", 9)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryBackup.java
+          grep -Fq 'root.put("schema_version", 10)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryBackup.java
+          grep -Fq 'PartyDirectoryBackup.export(db)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryBackup.java
+          grep -Fq 'PartyDirectoryBackup.restore(db,root.getJSONObject("enterprise_snapshot"))' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/FactoryBackup.java
+          grep -Fq 'factory_mgr' bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/FactoryBackupRestoreTest.java
           grep -Fq 'SD8504018822240001' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
           grep -Fq '1882224' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
           test -s bakery-app/app/src/androidTest/java/com/mohammedmustafa/almizan/bakery/FactoryBackupRestoreTest.java
@@ -267,7 +270,7 @@ jobs:
           test "$cert_sha" = "$expected" || { echo "::error::Signing certificate fingerprint mismatch; do not distribute this APK"; exit 1; }
           badging="$("$build_tools/aapt" dump badging release/AlMizan-Bakery-2.8.1-review.apk)"
           echo "$badging" | grep -F "package: name='com.mohammedmustafa.almizan.bakery' versionCode='280002' versionName='2.8.1'"
-          echo "$badging" | grep -F "application-label:'المحاسب الميزان للمخابز'"
+          echo "$badging" | grep -F "application-label:'رقمون حسابات المخابز'"
           sha256sum release/AlMizan-Bakery-2.8.1-review.apk > release/SHA256SUMS.txt
           rm -f release/AlMizan-Bakery-2.8.1-aligned.apk signing/release.jks
 
@@ -295,10 +298,20 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_2
+          # Avoid runner setup shell commands that intermittently leave API 29 ADB unresponsive.
+          disable-animations: false
           script: |
-            (cd bakery-app && gradle connectedDebugAndroidTest)
+            (cd bakery-app && gradle assembleDebug assembleDebugAndroidTest)
             adb uninstall com.mohammedmustafa.almizan.bakery || true
-            adb install -r bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
+            adb uninstall com.mohammedmustafa.almizan.bakery.test || true
+            adb install -r bakery-app/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm list instrumentation | tr -d '\r' | grep -F "com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner"
+            adb shell am instrument -w com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner
+            # Instrumentation uses the debug-signed target. Remove it before installing the release-signed APK.
+            adb uninstall com.mohammedmustafa.almizan.bakery
+            if adb shell pm path com.mohammedmustafa.almizan.bakery | grep -q ".apk"; then echo "Debug-signed package is still installed; refusing a mismatched-signature update."; exit 1; fi
+            adb install bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
             sleep 8
@@ -322,8 +335,23 @@ jobs:
           # Avoid the runner's flaky input keyevent 82 setup on API 35.
           disable-animations: false
           script: |
-            (cd bakery-app && gradle connectedDebugAndroidTest)
-            adb install -r bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
+            adb wait-for-device
+            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do sleep 5; done
+            # Disable the emulator's package-verifier network check; it can time out while
+            # installing the instrumentation APK on hosted API 35 images.
+            adb shell settings put global package_verifier_enable 0
+            adb shell settings put global verifier_verify_adb_installs 0
+            adb shell settings put global package_verifier_user_consent -1
+            # Install both test APKs explicitly to bypass flaky UTP split-install handling.
+            (cd bakery-app && gradle assembleDebug assembleDebugAndroidTest)
+            adb install -r bakery-app/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r bakery-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell pm list instrumentation | tr -d '\r' | grep -F "com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner"
+            adb shell am instrument -w com.mohammedmustafa.almizan.bakery.test/androidx.test.runner.AndroidJUnitRunner
+            # Instrumentation uses the debug-signed target. Remove it before installing the release-signed APK.
+            adb uninstall com.mohammedmustafa.almizan.bakery
+            if adb shell pm path com.mohammedmustafa.almizan.bakery | grep -q ".apk"; then echo "Debug-signed package is still installed; refusing a mismatched-signature update."; exit 1; fi
+            adb install bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
             sleep 8

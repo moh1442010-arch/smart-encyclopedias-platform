@@ -131,7 +131,7 @@ public class MainActivity extends LocalizedActivity {
 
     @Override public void onBackPressed() {
         if (pinAuthenticated && activeScreenTitle != null
-                && !activeScreenTitle.startsWith("🥖 المحاسب الميزان للمخابز")
+                && !activeScreenTitle.startsWith("🥖 رقمون حسابات المخابز")
                 && LicenseAccessGate.isAccessAllowed(this)) {
             buildHome();
             return;
@@ -184,6 +184,7 @@ public class MainActivity extends LocalizedActivity {
                 showPaywall();
                 return;
             }
+            EnterpriseSchema.ensure(store.getWritableDatabase());
             EnterpriseUserService.ensureOwner(this,store.getWritableDatabase());
             EnterpriseSession.start(username,"MAIN");
             buildHome();
@@ -200,7 +201,7 @@ public class MainActivity extends LocalizedActivity {
         base("⚠️ تعذر فتح التطبيق");
         content.addView(text("تم تسجيل الخطأ بدل إغلاق التطبيق فجأة. لم تُحذف بيانات الدفاتر. أرسل التقرير للدعم لتحديد السبب بدقة.", 16));
         Button send = button("إرسال تقرير الخطأ عبر واتساب");
-        send.setOnClickListener(v -> openWhatsApp("تقرير تعطل المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + "\n" + report));
+        send.setOnClickListener(v -> openWhatsApp("تقرير تعطل رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + "\n" + report));
         content.addView(send);
         Button retry = button("إعادة محاولة فتح الصفحة الرئيسية");
         retry.setOnClickListener(v -> continueAfterPinAccepted(pendingLoginUsername));
@@ -616,7 +617,7 @@ public class MainActivity extends LocalizedActivity {
         guideQuick.setOnClickListener(v->showGuide());
         quickHelp.addView(guideQuick,new LinearLayout.LayoutParams(actionButtonLp));
         Button supportQuick=button("🟢 دعم واتساب");
-        supportQuick.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق المحاسب الميزان للمخابز "+BuildConfig.VERSION_NAME+"."));
+        supportQuick.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق رقمون حسابات المخابز "+BuildConfig.VERSION_NAME+"."));
         quickHelp.addView(supportQuick,new LinearLayout.LayoutParams(actionButtonLp));
         root.addView(quickHelp);
 
@@ -779,7 +780,7 @@ public class MainActivity extends LocalizedActivity {
             showPaywall();
             return;
         }
-        base("🥖 المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + "");
+        base("🥖 رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + "");
         TextView intro = text("منظومة يومية متكاملة للمخبز — من رصيد الدقيق إلى الإنتاج والتحصيل وهامش الربح.",16);
         content.addView(intro);
         if (!hasActiveLicense()) {
@@ -829,6 +830,7 @@ public class MainActivity extends LocalizedActivity {
         addCard("🧾 6. منصرفات المحل","وجبات العمال، الصيانة، المشتريات والمنصرفات الأخرى",()->openModule("expenses"));
         addCard("♻️ 7. التالف","عدد العيش التالف وسبب التلف",()->openModule("spoilage"));
         addCard("🧮 8. المحاسب والحساب","جمع القطعيات ومراجعة الكاش والديون والتحويلات واليوميات والمنصرفات والتالف",this::showAccounts);
+        addCard("📚 10. دفتر الأستاذ العام","ميزان المراجعة وقائمة الدخل وإدارة الفترات المالية والقيود المرحلة.",this::openBakeryLedger);
         addCard("🏭 9. حساب التشغيل والتكلفة","تكلفة الوقود والدقيق والخميرة والزيت والملح والأكياس، وتقدير هامش الربح",this::showCosting);
         Button backup = button("🗂️ نسخ احتياطي واستعادة البيانات"); backup.setOnClickListener(v->backupRestoreMenu()); content.addView(backup);
         Button guide = button("📘 الدليل الإرشادي الشامل"); guide.setOnClickListener(v->showGuide()); content.addView(guide);
@@ -837,7 +839,7 @@ public class MainActivity extends LocalizedActivity {
         update.setOnClickListener(v -> showUpdateDialog());
         content.addView(update);
         Button pricing = button("🔐 الاشتراك والأسعار والتفعيل"); pricing.setOnClickListener(v->showPaywall()); content.addView(pricing);
-        Button support = button("🟢 الدعم الفني والتفعيل عبر واتساب"); support.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + ".")); content.addView(support);
+        Button support = button("🟢 الدعم الفني والتفعيل عبر واتساب"); support.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + ".")); content.addView(support);
         updateStatus();
     }
 
@@ -976,6 +978,12 @@ public class MainActivity extends LocalizedActivity {
         return b;
     }
 
+    private Button actionButton(String value,Runnable action) {
+        Button b=button(value);
+        b.setOnClickListener(v->action.run());
+        return b;
+    }
+
     private void chooseDate() {
         Calendar c = Calendar.getInstance();
         try { c.setTime(new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(day)); } catch(Exception ignored) {}
@@ -1013,7 +1021,7 @@ public class MainActivity extends LocalizedActivity {
                 t("notes","ملاحظات التوزيع","")
             };
             case "expenses": return new Field[]{
-                f("meals","وجبات العمال (جنيه)"),f("maintenance","الصيانة (جنيه)"),f("purchases","المشتريات (جنيه)"),
+                f("meals","وجبات العمال (جنيه)"),f("maintenance","الصيانة (جنيه)"),f("purchases","مشتريات تشغيلية مباشرة لا تخص المخزون (جنيه)"),
                 t("rows","منصرفات أخرى — سطر لكل منصرف","البيان | المبلغ\nمثال: ماء | 2500"),
                 t("notes","ملاحظات المنصرفات","")
             };
@@ -1133,6 +1141,9 @@ public class MainActivity extends LocalizedActivity {
         Button add=button("＋ إضافة مادة للمخزون"); add.setOnClickListener(v->addInventoryRow(table,rows,"","","","")); box.addView(add);
         box.addView(text("المعدات (اختياري)",14)); EditText equipment=inventoryCell(saved.optString("equipment",""),"اسم المعدة وحالتها",false); box.addView(equipment);
         box.addView(text("ملاحظات المخزن",14)); EditText notes=inventoryCell(saved.optString("notes",""),"ملاحظات",false); box.addView(notes);
+        final JSONObject savedStockForCost;
+        try { savedStockForCost=new JSONObject(saved.toString()); }
+        catch(Exception ex) { toast("تعذر تثبيت تكلفة المخزون الحالية للتحرير."); return; }
         AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("📦 المخزن والتكلفة حسب الاستهلاك — "+day).setView(scroll).setNegativeButton("إلغاء",null).setPositiveButton("حفظ جدول المخزون",null).create();
         dialog.setOnShowListener(ignored->{
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -1146,6 +1157,8 @@ public class MainActivity extends LocalizedActivity {
                     textRows.append(name).append(" | ").append(qty).append(" | ").append(consumption).append(" | ").append(price);
                 }
                 JSONObject record=new JSONObject(); record.put("items_rows",textRows.toString());
+                int currencyScale=BakeryStockCost.minorUnits(store.getReadableDatabase(),BakeryStockCost.baseCurrency(store.getReadableDatabase()));
+                record.put("unit_cost_minor",BakeryStockCost.reconcileEditedPrices(savedStockForCost,textRows.toString(),currencyScale));
                 record.put("equipment",equipment.getText().toString().trim()); record.put("notes",notes.getText().toString().trim());
                 validateStockRows(record.optString("items_rows",""));
                 record.put("flour",String.valueOf(stockFlourQuantity(record)));
@@ -1617,8 +1630,9 @@ public class MainActivity extends LocalizedActivity {
             if (p.length<4 || p[0].trim().isEmpty() || p[1].trim().isEmpty() || p[2].trim().isEmpty() || p[3].trim().isEmpty())
                 throw new IllegalArgumentException("كل سطر: الصنف | الرصيد والوحدة | الاستهلاك مع جوال واحد | سعر وحدة الاستهلاك");
             String[] q=p[1].trim().split("\\s+");
-            long qty=parseLong(q[0]), used=parseLong(p[2].trim()), price=parseLong(p[3].trim());
-            if(qty<0 || used<0 || price<0) throw new IllegalArgumentException("الرصيد والاستهلاك والسعر لا تقبل القيم السالبة");
+            int priceScale=BakeryStockCost.minorUnits(store.getReadableDatabase(),BakeryStockCost.baseCurrency(store.getReadableDatabase()));
+            long qty=parseLong(q[0]), used=parseLong(p[2].trim()), priceMinor=LocalizedNumberParser.parseScaled(p[3].trim(),priceScale);
+            if(qty<0 || used<0 || priceMinor<0) throw new IllegalArgumentException("الرصيد والاستهلاك والسعر لا تقبل القيم السالبة");
             if((p[0].trim().contains("دقيق") || p[0].trim().equalsIgnoreCase("flour")) && used!=1)
                 throw new IllegalArgumentException("استهلاك الدقيق الافتراضي جوال واحد لكل جوال شغل.");
             if(p[0].trim().contains("دقيق") || p[0].trim().equalsIgnoreCase("flour")) flourFound=true;
@@ -1639,25 +1653,7 @@ public class MainActivity extends LocalizedActivity {
         return Math.max(0L,parseLong(stock.optString("flour","0")));
     }
     private String setStockFlourQuantity(String raw,long quantity) {
-        StringBuilder out=new StringBuilder(); boolean found=false;
-        for(String line:normalizeRows(raw).split("\\r?\n")) {
-            if(line.trim().isEmpty()) continue;
-            String[] p=line.split("\\|",-1);
-            if(p.length>=3 && (p[0].trim().contains("دقيق") || p[0].trim().equalsIgnoreCase("flour"))) {
-                String old=p[1].trim();
-                String[] oldParts=old.split("\\s+",2);
-                String unit=oldParts.length>1?oldParts[1]:"جوال";
-                line=p[0].trim()+" | "+quantity+" "+unit+" | "+p[2].trim();
-                found=true;
-            }
-            if(out.length()>0) out.append("\n");
-            out.append(line);
-        }
-        if(!found) {
-            if(out.length()>0) out.append("\n");
-            out.append("دقيق | ").append(quantity).append(" جوال | 0");
-        }
-        return out.toString();
+        return BakeryStockRows.setFlourQuantity(raw,quantity);
     }
 
     private long stockFlourValue() {
@@ -1742,17 +1738,21 @@ public class MainActivity extends LocalizedActivity {
         if(stock.length()==0) stock=store.getLatest(day,"stock");
         String raw=stock.optString("items_rows","");
         if(raw.trim().isEmpty()) raw=legacyStockRows(stock);
-        long total=0L;
-        for(String line:normalizeRows(raw).split("\\r?\n")) {
+        SQLiteDatabase stockDb=store.getReadableDatabase();
+        int scale=BakeryStockCost.minorUnits(stockDb,BakeryStockCost.baseCurrency(stockDb));
+        long totalMinor=0L;
+        for(String line:normalizeRows(raw).split("\\r?\\n")) {
             if(line.trim().isEmpty()) continue;
             String[] p=line.split("\\|",-1);
             if(p.length==3) p=new String[]{p[0],p[1],(p[0].trim().contains("دقيق")?"1":"0"),p[2]};
             if(p.length<4) continue;
             long consumption=parseLong(p[2].trim());
-            long unitPrice=parseLong(p[3].trim());
-            total=exactAdd(total,exactMultiply(exactMultiply(consumption,unitPrice),workUnits));
+            long unitCostMinor=BakeryStockCost.unitCostMinor(stockDb,stock,p[0].trim(),p[3].trim());
+            totalMinor=exactAdd(totalMinor,exactMultiply(exactMultiply(consumption,unitCostMinor),workUnits));
         }
-        return total;
+        return java.math.BigDecimal.valueOf(totalMinor)
+            .divide(new java.math.BigDecimal(java.math.BigInteger.TEN.pow(scale)),0,java.math.RoundingMode.HALF_UP)
+            .longValueExact();
     }
 
     private long totalOperatingCost() {
@@ -1803,6 +1803,111 @@ public class MainActivity extends LocalizedActivity {
         return BakeryMath.accountedTotal(cashTotal(),debtTotal(),bankTotal(),distributionDiff(),wages(),expenseTotal(),spoilageValue());
     }
     private String fmt(long n) { return String.format(Locale.US,"%,d",n); }
+
+    private void openBakeryLedger() {
+        base("دفتر الأستاذ العام");
+        content.addView(text("دفتر المخبز مستقل عن دفتر المصنع. كل تقرير هنا يُقرأ من القيود المرحلة فقط.",15));
+        try {
+            BakerySalesLedger.Totals daily=BakerySalesLedger.summarize(store.get(day,"window"),store.get(day,"distribution"));
+            content.addView(text("مطابقة مبيعات اليوم — "+day+
+                "\\nالشباك + التوزيع = إجمالي المبيعات"+
+                "\\nالنقدية: "+fmt(daily.cash)+" ج"+
+                "\\nبنكك: "+fmt(daily.bank)+" ج"+
+                "\\nالديون: "+fmt(daily.receivable)+" ج"+
+                "\\nإجمالي المبيعات: "+fmt(daily.revenue)+" ج",15));
+        } catch(Exception ex) {
+            content.addView(text("تعذر مطابقة مبيعات اليوم. راجع بيانات الشباك والتوزيع: "+ex.getMessage(),14));
+        }
+        content.addView(actionButton("إدارة الفترات المالية",this::showBakeryPeriods));
+        content.addView(actionButton("ميزان المراجعة حتى تاريخ اليوم المختار",this::showBakeryTrialBalance));
+        content.addView(actionButton("قائمة الدخل للفترة",this::showBakeryIncomeStatement));
+    }
+
+    private void showBakeryPeriods() {
+        base("الفترات المالية");
+        StringBuilder report=new StringBuilder();
+        Cursor c=store.getReadableDatabase().rawQuery("SELECT period_code,start_date,end_date,status FROM financial_periods ORDER BY start_date DESC",null);
+        try {
+            while(c.moveToNext())report.append(c.getString(0)).append(" | ").append(c.getString(1)).append(" → ").append(c.getString(2)).append(" | ").append(c.getString(3)).append("\n");
+        } finally {c.close();}
+        content.addView(text(report.length()==0?"لا توجد فترات مالية مسجلة.":"الفترات المسجلة\n"+report,14));
+        content.addView(actionButton("فتح فترة مالية",this::openBakeryPeriodDialog));
+        content.addView(actionButton("إقفال فترة مالية",this::closeBakeryPeriodDialog));
+    }
+
+    private void openBakeryPeriodDialog() {
+        int year=Calendar.getInstance().get(Calendar.YEAR);
+        EditText code=new EditText(this);code.setSingleLine(true);code.setHint("رمز الفترة — FY-"+year);code.setText("FY-"+year);
+        EditText start=new EditText(this);start.setSingleLine(true);start.setHint("تاريخ البداية YYYY-MM-DD");start.setText(String.format(Locale.US,"%04d-01-01",year));
+        EditText end=new EditText(this);end.setSingleLine(true);end.setHint("تاريخ النهاية YYYY-MM-DD");end.setText(String.format(Locale.US,"%04d-12-31",year));
+        LinearLayout fields=new LinearLayout(this);fields.setOrientation(LinearLayout.VERTICAL);fields.setPadding(20,8,20,4);
+        fields.addView(code);fields.addView(start);fields.addView(end);
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("فتح فترة مالية").setView(fields)
+            .setNegativeButton("إلغاء",null).setPositiveButton("فتح",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn->{
+            try {
+                FinancialPeriodService.openAuthorized(store.getWritableDatabase(),code.getText().toString().trim(),
+                    start.getText().toString().trim(),end.getText().toString().trim(),
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                dialog.dismiss();toast("تم فتح الفترة المالية");showBakeryPeriods();
+            } catch(Exception ex){toast("تعذر فتح الفترة: "+ex.getMessage());}
+        }));
+        dialog.show();
+    }
+
+    private void closeBakeryPeriodDialog() {
+        EditText code=new EditText(this);code.setSingleLine(true);code.setHint("رمز الفترة المطلوب إقفالها");
+        LinearLayout fields=new LinearLayout(this);fields.setPadding(20,8,20,4);fields.addView(code);
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("إقفال فترة مالية").setView(fields)
+            .setNegativeButton("إلغاء",null).setPositiveButton("إقفال",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn->{
+            try {
+                FinancialPeriodService.closeAuthorized(store.getWritableDatabase(),code.getText().toString().trim(),
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                dialog.dismiss();toast("تم إقفال الفترة. لن تُقبل قيود جديدة بتاريخ داخلها.");showBakeryPeriods();
+            } catch(Exception ex){toast("تعذر إقفال الفترة: "+ex.getMessage());}
+        }));
+        dialog.show();
+    }
+
+    private void showBakeryTrialBalance() {
+        try {
+            GeneralLedgerReports.TrialBalance report=GeneralLedgerReports.trialBalance(store.getReadableDatabase(),
+                "0001-01-01",day,EnterpriseSession.requireBranchCode());
+            StringBuilder out=new StringBuilder("ميزان المراجعة حتى ").append(day).append("\n\n");
+            for(GeneralLedgerReports.Line line:report.lines) {
+                if(line.debitMinor==0&&line.creditMinor==0)continue;
+                out.append(line.code).append(" — ").append(line.nameAr).append("\nمدين: ").append(fmt(line.debitMinor))
+                    .append(" | دائن: ").append(fmt(line.creditMinor)).append("\n");
+            }
+            out.append("\nإجمالي المدين: ").append(fmt(report.debitMinor)).append("\nإجمالي الدائن: ").append(fmt(report.creditMinor))
+                .append("\n").append(report.isBalanced()?"الميزان متوازن":"الميزان غير متوازن");
+            new LocalizedAlertDialogBuilder(this).setTitle("ميزان المراجعة").setMessage(out.toString()).setPositiveButton("إغلاق",null).show();
+        } catch(Exception ex){toast("تعذر إعداد ميزان المراجعة: "+ex.getMessage());}
+    }
+
+    private void showBakeryIncomeStatement() {
+        int year=Calendar.getInstance().get(Calendar.YEAR);
+        EditText from=new EditText(this);from.setSingleLine(true);from.setHint("من تاريخ YYYY-MM-DD");from.setText(String.format(Locale.US,"%04d-01-01",year));
+        EditText to=new EditText(this);to.setSingleLine(true);to.setHint("إلى تاريخ YYYY-MM-DD");to.setText(day);
+        LinearLayout fields=new LinearLayout(this);fields.setOrientation(LinearLayout.VERTICAL);fields.setPadding(20,8,20,4);fields.addView(from);fields.addView(to);
+        AlertDialog dialog=new LocalizedAlertDialogBuilder(this).setTitle("قائمة الدخل").setView(fields)
+            .setNegativeButton("إلغاء",null).setPositiveButton("عرض",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn->{
+            try {
+                GeneralLedgerReports.IncomeStatement report=GeneralLedgerReports.incomeStatementSummary(store.getReadableDatabase(),
+                    from.getText().toString().trim(),to.getText().toString().trim(),EnterpriseSession.requireBranchCode());
+                StringBuilder out=new StringBuilder("الإيرادات: ").append(fmt(report.revenueMinor))
+                    .append("\nالمصروفات: ").append(fmt(report.expenseMinor))
+                    .append("\nصافي الربح: ").append(fmt(report.netProfitMinor)).append("\n\n");
+                for(GeneralLedgerReports.Line line:report.lines)if(line.debitMinor!=0||line.creditMinor!=0)
+                    out.append(line.code).append(" — ").append(line.nameAr).append(": مدين ").append(fmt(line.debitMinor))
+                        .append(" / دائن ").append(fmt(line.creditMinor)).append("\n");
+                dialog.dismiss();new LocalizedAlertDialogBuilder(this).setTitle("نتيجة قائمة الدخل").setMessage(out.toString()).setPositiveButton("إغلاق",null).show();
+            } catch(Exception ex){toast("تعذر إعداد قائمة الدخل: "+ex.getMessage());}
+        }));
+        dialog.show();
+    }
 
     private void showAccounts() {
         try {
@@ -1939,9 +2044,13 @@ public class MainActivity extends LocalizedActivity {
             SimpleDateFormat backupTime=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.US);backupTime.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
             manifest.put("created_at",backupTime.format(new Date()));snapshot.put(manifest);
             if("bakery".equals(system)){
-                JSONArray records=store.exportAll();for(int i=0;i<records.length();i++)snapshot.put(records.get(i));
-                snapshot.put(PartyDirectoryBackup.export(store.getReadableDatabase()));
-                snapshot.put(exportBakeryProfile());
+                SQLiteDatabase backupDb=store.getWritableDatabase();backupDb.beginTransaction();
+                try {
+                    JSONArray records=store.exportAll();for(int i=0;i<records.length();i++)snapshot.put(records.get(i));
+                    snapshot.put(PartyDirectoryBackup.export(backupDb));
+                    snapshot.put(exportBakeryProfile());
+                    backupDb.setTransactionSuccessful();
+                } finally {backupDb.endTransaction();}
             }else{
                 snapshot.put(FactoryBackup.export(this));
             }
@@ -2040,19 +2149,19 @@ public class MainActivity extends LocalizedActivity {
         if("bakery".equals(system)){
             if(bakeryRecords==null||(bakeryRecords.length()==0&&partyData==null))throw new IllegalArgumentException("الملف لا يحتوي على بيانات المخبز");
             if(partyData!=null)PartyDirectoryBackup.validate(partyData);
-            JSONArray previousBakery=null;JSONObject previousParties=null,previousProfile=null;boolean bakeryRestored=false,partiesRestored=false,profileRestored=false;
+            JSONObject previousProfile=exportBakeryProfile();boolean profileAttempted=false;
+            SQLiteDatabase restoreDb=store.getWritableDatabase();restoreDb.beginTransaction();
             try{
-                previousBakery=store.exportAll();previousParties=PartyDirectoryBackup.export(store.getReadableDatabase());previousProfile=exportBakeryProfile();
-                int count=store.restoreAll(bakeryRecords);bakeryRestored=true;
-                if(partyData!=null){PartyDirectoryBackup.restore(store.getWritableDatabase(),partyData);partiesRestored=true;}
-                if(bakeryProfileData!=null){restoreBakeryProfile(bakeryProfileData);profileRestored=true;}
+                int count=store.replaceAll(bakeryRecords);
+                if(partyData!=null)PartyDirectoryBackup.restore(restoreDb,partyData);
+                if(bakeryProfileData!=null){profileAttempted=true;restoreBakeryProfile(bakeryProfileData);}
+                restoreDb.setTransactionSuccessful();
+                restoreDb.endTransaction();
                 updateStatus();toast("اكتملت استعادة بيانات المخبز فقط: "+count+" سجل. لم تتغير بيانات المصنع.");
             }catch(Exception ex){
-                boolean rollbackOk=true;
-                try{if(profileRestored&&previousProfile!=null)restoreBakeryProfile(previousProfile);}catch(Exception rollback){rollbackOk=false;android.util.Log.e("AlMizanBakery","Bakery profile rollback failed",rollback);}
-                try{if(partiesRestored&&previousParties!=null)PartyDirectoryBackup.restore(store.getWritableDatabase(),previousParties);}catch(Exception rollback){rollbackOk=false;android.util.Log.e("AlMizanBakery","Bakery party rollback failed",rollback);}
-                try{if(bakeryRestored&&previousBakery!=null)store.replaceAll(previousBakery);}catch(Exception rollback){rollbackOk=false;android.util.Log.e("AlMizanBakery","Bakery restore rollback failed",rollback);}
-                if(!rollbackOk)toast("تعذر التراجع الكامل عن استعادة المخبز. أوقف إدخال العمليات وخذ نسخة من الحالة الحالية.");
+                if(restoreDb.inTransaction())restoreDb.endTransaction();
+                if(profileAttempted&&previousProfile!=null)try{restoreBakeryProfile(previousProfile);}
+                catch(Exception rollback){android.util.Log.e("AlMizanBakery","Bakery profile rollback failed",rollback);toast("تعذر استرجاع إعدادات المنشأة السابقة؛ أوقف إدخال العمليات واحتفظ بالنسخة الحالية.");}
                 throw ex;
             }
             return;
@@ -2093,7 +2202,7 @@ public class MainActivity extends LocalizedActivity {
 
     private void showUpdateDialog() {
         new LocalizedAlertDialogBuilder(this)
-            .setTitle("⬆️ تحديث المحاسب الميزان للمخابز")
+            .setTitle("⬆️ تحديث رقمون حسابات المخابز")
             .setMessage("الإصدار المثبت: " + BuildConfig.VERSION_NAME +
                 "\nافتح صفحة الإصدار لمراجعة أحدث نسخة وتنزيلها. عند التحديث، لا تحذف التطبيق الحالي؛ نزّل ملف APK وثبّته فوق النسخة الموجودة للمحافظة على بياناتك. إذا رفض الهاتف التحديث، لا تحذف النسخة الحالية قبل أخذ نسخة احتياطية.")
             .setNegativeButton("إلغاء", null)
@@ -2170,7 +2279,7 @@ public class MainActivity extends LocalizedActivity {
             try { store = new Store(); }
             catch (RuntimeException ex) { android.util.Log.e("AlMizanBakery","Backup database unavailable on paywall",ex); }
         }
-        base("🔐 اشتراك المحاسب الميزان للمخابز");
+        base("🔐 اشتراك رقمون حسابات المخابز");
         boolean licensed = hasActiveLicense();
         boolean expired = !LicenseAccessGate.isAccessAllowed(this);
         paywallLocked = expired;
@@ -2178,7 +2287,7 @@ public class MainActivity extends LocalizedActivity {
             ? "اشتراكك مفعّل على هذا الجهاز. يمكنك متابعة الدفاتر أو طلب تجديد الباقة عند الحاجة."
             : expired
                 ? "انتهت فترة التجربة المجانية (7 أيام)، وتم إيقاف الوصول إلى الدفاتر حتى التفعيل. بياناتك المحلية محفوظة ولن تُحذف. اختر الباقة وحوّل المبلغ عبر بنكك ثم أرسل الإيصال عبر واتساب لطلب التفعيل."
-                : "أهلًا بك في المحاسب الميزان للمخابز. بقي نحو " + trialDaysRemaining() + " يومًا من التجربة المجانية. يمكنك اختيار باقة مسبقًا؛ ستظل بياناتك محفوظة على الهاتف.";
+                : "أهلًا بك في رقمون حسابات المخابز. بقي نحو " + trialDaysRemaining() + " يومًا من التجربة المجانية. يمكنك اختيار باقة مسبقًا؛ ستظل بياناتك محفوظة على الهاتف.";
         content.addView(text(trialMessage,16));
         content.addView(text("الاشتراك الشهري — 55,000 جنيه سوداني",18));
         Button monthly=button("اختيار الباقة الشهرية");
@@ -2274,7 +2383,7 @@ public class MainActivity extends LocalizedActivity {
     }
 
     private void chooseCompanyLogo() {
-        pendingActivationMessage = "السلام عليكم، أرسل شعار نشاطي لتخصيص فواتير المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + ".\n"+
+        pendingActivationMessage = "السلام عليكم، أرسل شعار نشاطي لتخصيص فواتير رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + ".\n"+
             "معرّف الجهاز: "+deviceId()+"\n"+
             "اسم النشاط: [اكتب اسم المخبز]\n"+
             "يرجى استخدام الشعار في الفواتير بعد مراجعة الطلب.";
@@ -2340,8 +2449,21 @@ public class MainActivity extends LocalizedActivity {
             return new JSONObject();
         }
         void put(String date,String module,JSONObject value) {
-            ContentValues cv=new ContentValues(); cv.put("day",date); cv.put("module",module); cv.put("payload",value.toString()); cv.put("updated_at",System.currentTimeMillis());
-            getWritableDatabase().insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
+            if ("window".equals(module) || "distribution".equals(module)) {
+                BakerySalesLedger.save(getWritableDatabase(),date,module,value,
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                return;
+            }
+            SQLiteDatabase db=getWritableDatabase();
+            boolean ledgerModule="workers".equals(module)||"expenses".equals(module)||"spoilage".equals(module);
+            if(ledgerModule)db.beginTransaction();
+            try {
+                ContentValues cv=new ContentValues(); cv.put("day",date); cv.put("module",module); cv.put("payload",value.toString()); cv.put("updated_at",System.currentTimeMillis());
+                db.insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
+                if(ledgerModule)BakeryOperatingLedger.syncDaily(db,date,module,
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                if(ledgerModule)db.setTransactionSuccessful();
+            } finally {if(ledgerModule)db.endTransaction();}
         }
 
         JSONObject getLatest(String date,String module) {
@@ -2426,6 +2548,8 @@ public class MainActivity extends LocalizedActivity {
                 db.insertWithOnConflict("records",null,ccv,SQLiteDatabase.CONFLICT_REPLACE);
                 ContentValues cutcv=new ContentValues(); cutcv.put("day",date); cutcv.put("module","cuts"); cutcv.put("payload",cuts.toString()); cutcv.put("updated_at",System.currentTimeMillis());
                 db.insertWithOnConflict("records",null,cutcv,SQLiteDatabase.CONFLICT_REPLACE);
+                BakeryOperatingLedger.syncDaily(db,date,"cuts",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                BakeryOperatingLedger.syncDaily(db,date,"spoilage",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
         }
@@ -2461,6 +2585,10 @@ public class MainActivity extends LocalizedActivity {
                 if(!closingRows.trim().isEmpty()) stockInput.put("items_rows",closingRows);
                 ContentValues cv=new ContentValues(); cv.put("day",date); cv.put("module","stock"); cv.put("payload",stockInput.toString()); cv.put("updated_at",System.currentTimeMillis());
                 db.insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
+                if(usage>0) {
+                    BakeryOperatingLedger.syncDaily(db,date,"cuts",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                    BakeryOperatingLedger.syncDaily(db,date,"spoilage",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                }
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
         }
@@ -2468,6 +2596,7 @@ public class MainActivity extends LocalizedActivity {
         void deleteCutsWithInventory(String date) {
             SQLiteDatabase db=getWritableDatabase(); db.beginTransaction();
             try {
+                if(valFromRecord(date,"spoilage","loaves")>0) throw new IllegalStateException("سجّل تسوية التالف قبل حذف إنتاج اليوم حتى لا تضيع علاقة التكلفة بالإنتاج.");
                 if(hasFutureStockAfter(date)) throw new IllegalStateException("لا يمكن حذف شغل يوم سابق بعد تسجيل أرصدة مخزن لأيام لاحقة.");
                 long usage=usageForDate(date);
                 JSONObject previousUsage=readMaterialUsage(date);
@@ -2490,13 +2619,35 @@ public class MainActivity extends LocalizedActivity {
                 JSONObject cost=get(date,"costing"); cost.put("flour_bags","0");
                 ContentValues costCv=new ContentValues(); costCv.put("day",date); costCv.put("module","costing"); costCv.put("payload",cost.toString()); costCv.put("updated_at",System.currentTimeMillis());
                 db.insertWithOnConflict("records",null,costCv,SQLiteDatabase.CONFLICT_REPLACE);
+                BakeryOperatingLedger.syncDaily(db,date,"cuts",EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
                 db.setTransactionSuccessful();
             } catch(Exception ex) {
                 throw new IllegalStateException("تعذر إرجاع المخزون بأمان؛ لم تكتمل عملية مسح شغل اليوم.",ex);
             } finally { db.endTransaction(); }
         }
 
-        void delete(String date,String module) { getWritableDatabase().delete("records","day=? AND module=?",new String[]{date,module}); }
+        void delete(String date,String module) {
+            SQLiteDatabase db=getWritableDatabase();
+            if ("window".equals(module) || "distribution".equals(module)) {
+                BakerySalesLedger.delete(db,date,module,EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                return;
+            }
+            if("cuts".equals(module)){deleteCutsWithInventory(date);return;}
+            boolean ledgerModule="workers".equals(module)||"expenses".equals(module)||"spoilage".equals(module);
+            db.beginTransaction();
+            try {
+                if("stock".equals(module)&&(usageForDate(date)>0||hasFutureStockAfter(date)))
+                    throw new IllegalStateException("لا يمكن حذف سجل المخزون المرتبط باستهلاك أو بأرصدة أيام لاحقة.");
+                db.delete("records","day=? AND module=?",new String[]{date,module});
+                if(ledgerModule)BakeryOperatingLedger.syncDaily(db,date,module,
+                    EnterpriseSession.requireUsername(),EnterpriseSession.requireBranchCode());
+                db.setTransactionSuccessful();
+            } finally {db.endTransaction();}
+        }
+        private long valFromRecord(String date,String module,String key) {
+            JSONObject payload=get(date,module);
+            try{return Math.max(0,LocalizedNumberParser.parseWhole(payload.optString(key,"0")));}catch(Exception ex){return 0;}
+        }
         boolean has(String date) { Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM records WHERE day=? LIMIT 1",new String[]{date}); try{return c.moveToFirst();}finally{c.close();} }
 
         JSONArray exportAll() throws Exception {
@@ -2535,7 +2686,7 @@ public class MainActivity extends LocalizedActivity {
                 ContentValues cv=new ContentValues();cv.put("day",date);cv.put("module",module);cv.put("payload",payload.toString());
                 cv.put("updated_at",row.optLong("updated_at",System.currentTimeMillis()));prepared.add(cv);
             }
-            SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+            SQLiteDatabase db=getWritableDatabase();boolean ownTransaction=!db.inTransaction();if(ownTransaction)db.beginTransaction();
             try {
                 if(replace){db.delete("records",null,null);db.delete("inventory_usage",null,null);}
                 for(ContentValues cv:prepared){
@@ -2546,8 +2697,8 @@ public class MainActivity extends LocalizedActivity {
                         db.insertWithOnConflict("inventory_usage",null,uv,SQLiteDatabase.CONFLICT_REPLACE);
                     }else db.insertWithOnConflict("records",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
                 }
-                db.setTransactionSuccessful();
-            }finally{db.endTransaction();}
+                if(ownTransaction)db.setTransactionSuccessful();
+            }finally{if(ownTransaction)db.endTransaction();}
             return prepared.size();
         }
 

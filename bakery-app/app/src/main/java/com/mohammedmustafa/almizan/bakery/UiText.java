@@ -300,6 +300,47 @@ public final class UiText {
             "انقطع إرسال بيانات الطباعة عبر USB\tUSB printer data transfer was interrupted\n" +
             "خدمة USB غير متاحة\tUSB service is unavailable\n" +
             "يلزم السماح بالاتصال بأجهزة Bluetooth.\tBluetooth connection permission is required.\n";
+        entries +=
+            "مشتريات تشغيلية مباشرة لا تخص المخزون (جنيه)\tDirect operating purchases excluding inventory (SDG)\n" +
+            "فواتير مشتريات الموردين\tSupplier Purchase Invoices\n" +
+            "سجّل كل فاتورة شراء للمورد الحالي. تُحدّث مديونية المورد ويُرحّل المخزون الخام والسداد داخل معاملة واحدة.\tRecord each supplier purchase invoice. The payable balance and raw-material inventory journal are updated atomically with payment.\n" +
+            "اختر المورد أولاً\tSelect a supplier first\nحساب الطرف غير متاح\tParty account is unavailable\n" +
+            "أدخل مبلغ السداد\tEnter the payment amount\n" +
+            "سجّل المورد مرة واحدة. ثم استخدمه في فواتير الشراء وسداد المديونية.\tRegister each supplier once, then use the account for purchase invoices and payments.\n" +
+            "اختر المورد\tSelect Supplier\nلم يتم اختيار مورد\tNo supplier selected\n" +
+            "رقم فاتورة المورد\tSupplier Invoice Number\nالكمية بثلاث خانات عشرية\tQuantity (3 decimal places)\n" +
+            "حفظ فاتورة الشراء وترحيلها\tSave Purchase Invoice and Post\n" +
+            "تم حفظ فاتورة الشراء وترحيلها. رقم الفاتورة \tPurchase invoice saved and posted. Invoice number \n" +
+            "لم تُحفظ فاتورة الشراء: \tPurchase invoice was not saved: \n" +
+            "سداد مستحقات الموردين\tSettle Supplier Payables\n" +
+            "اختر المورد المسجل. يُخصم السداد من رصيده ويُرحّل إلى الصندوق أو البنك والأستاذ العام في معاملة واحدة.\tSelect a registered supplier. The payment reduces the payable balance and posts to cash or bank and the general ledger in one transaction.\n" +
+            "مبلغ السداد\tPayment Amount\nرقم عملية بنكك عند التحويل\tBankak Transfer Reference\n" +
+            "بنكك / تحويل بنكي\tBankak / Bank Transfer\nحفظ سداد المورد وترحيله\tSave Supplier Payment and Post\n" +
+            "تم حفظ سداد المورد وترحيله. رقم العملية \tSupplier payment saved and posted. Transaction number \n" +
+            "لم يُحفظ سداد المورد: \tSupplier payment was not saved: \n" +
+            "سجل العملاء والموردين والحسابات البنكية\tCustomers, Suppliers and Bank Accounts\n" +
+            "سجّل العميل مرة واحدة. يظهر بعد ذلك في مؤشر البحث داخل شاشات البيع والتوزيع والتحصيل.\tRegister each customer once for reuse in sales, distribution and collections.\n" +
+            "تم حفظ العميل برقم \tCustomer saved. ID: \nلم يُحفظ العميل: \tCustomer was not saved: \n" +
+            "تم حفظ المورد برقم \tSupplier saved. ID: \nلم يُحفظ المورد: \tSupplier was not saved: \n" +
+            "التسجيل أفقي: اسم العميل | الهاتف | إجمالي المديونية | نقدي | بنكك | رقم العملية | العملة. تُحفظ المديونية المتبقية بعد خصم السداد الافتتاحي. وتبقى التحصيلات اللاحقة في شاشة التحصيل.\tFields: customer name, phone, opening receivable, cash, Bankak, reference and currency. Remaining receivable is saved after opening payments.\n" +
+            "التسجيل أفقي: اسم المورد | الهاتف | الصنف | الوحدة | الكمية | قيمة الفاتورة | نقدي | بنكك | رقم العملية | العملة. تحفظ الفاتورة الافتتاحية والمديونية المتبقية في سجل المورد.\tFields: supplier, phone, item, unit, quantity, invoice amount, cash, Bankak, reference and currency. The opening invoice and remaining payable are saved.\n" +
+            "أضف بيانات الحساب البنكي التي تصدرها الجهة المصرفية. لا نضع أرقام IBAN افتراضية.\tEnter bank account details exactly as issued by the bank. No sample IBANs are inserted.\n" +
+            "تم حفظ حساب الاستقبال.\tReceiving account saved.\nلم يُحفظ الحساب: \tAccount was not saved: \n" +
+            "تم حفظ سداد المورد وترحيله. رقم العملية \tSupplier payment saved and posted. Transaction number \n" +
+            "لم يُحفظ سداد المورد: \tSupplier payment was not saved: \n" +
+            "تعذر فتح الطباعة: \tCould not open printing: \nتعذر عرض القائمة: \tCould not display list: \n" +
+            "بيانات الرصيد الافتتاحي للمورد غير صحيحة\tSupplier opening balance data is invalid\n" +
+            "عملة الرصيد الافتتاحي يجب أن تطابق عملة المورد\tOpening balance currency must match supplier currency\n" +
+            "بيانات فاتورة الشراء غير مكتملة أو غير متوازنة\tSupplier invoice data is incomplete or unbalanced\n" +
+            "راجع رقم عملية بنكك مع وسيلة السداد\tCheck the Bankak reference and payment method\n" +
+            "المورد غير موجود أو غير نشط\tSupplier does not exist or is inactive\n" +
+            "عملة الفاتورة يجب أن تطابق عملة المورد\tInvoice currency must match supplier currency\n" +
+            "تجاوز رصيد المورد الحد الرقمي\tSupplier balance exceeds the numeric limit\n" +
+            "تغير رصيد المورد أثناء حفظ الفاتورة؛ أعد المحاولة\tSupplier balance changed while saving. Please retry.\n" +
+            "مبالغ فاتورة الشراء غير متوازنة\tSupplier invoice amounts do not balance\n" +
+            "لا يوجد سعر صرف معتمد بتاريخ العملية من \tNo approved exchange rate on the transaction date from \n" +
+            "تغير رصيد فاتورة المورد أثناء توزيع السداد\tSupplier invoice balance changed while allocating payment\n" +
+            "تغير رصيد الطرف أثناء التسوية؛ أعد المحاولة\tParty balance changed during settlement. Please retry.\n";
         for (String line : entries.split("\\n")) {
             int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));

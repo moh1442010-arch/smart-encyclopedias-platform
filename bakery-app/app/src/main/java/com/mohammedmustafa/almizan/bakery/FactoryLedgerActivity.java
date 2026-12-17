@@ -35,7 +35,7 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     }
     private static final int GOLD=Color.rgb(212,175,55);
     private String today(){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());}
-    @Override public void onCreate(Bundle b){super.onCreate(b);if(!enforceEntitlement())return;try{String username=EnterpriseSession.requireUsername();db=SecureDatabase.open(this,"almizan_factory_1.db");EnterpriseSchema.ensure(db);EnterpriseUserService.ensureOwner(this,db);EnterpriseUserService.syncUserFromBakery(this,db,username);schema();home();}catch(Exception ex){android.util.Log.e("AlMizanFactoryLedger","Employee session initialization failed",ex);if(db!=null&&db.isOpen()){db.close();db=null;}Toast.makeText(this,"تعذر التحقق من حساب الموظف وصلاحيات المصنع: "+ex.getMessage(),Toast.LENGTH_LONG).show();finish();}}
+    @Override public void onCreate(Bundle b){super.onCreate(b);if(!enforceEntitlement())return;try{String username=EnterpriseSession.requireUsername();db=SecureDatabase.open(this,"almizan_factory_1.db");EnterpriseSchema.ensure(db);EnterpriseUserService.ensureOwner(this,db);EnterpriseUserService.requireLocalFactoryUser(db,username);schema();FactoryEmployeeAccounts.authenticate(this,db,username,()->{if(!isFinishing())home();});}catch(Exception ex){android.util.Log.e("AlMizanFactoryLedger","Employee session initialization failed",ex);if(db!=null&&db.isOpen()){db.close();db=null;}Toast.makeText(this,"تعذر التحقق من حساب الموظف وصلاحيات المصنع: "+ex.getMessage(),Toast.LENGTH_LONG).show();finish();}}
     @Override protected void onResume(){super.onResume();if(db!=null&&!enforceEntitlement())return;entitlementHandler.removeCallbacks(entitlementWatchdog);entitlementHandler.post(entitlementWatchdog);}
     @Override protected void onPause(){entitlementHandler.removeCallbacks(entitlementWatchdog);super.onPause();}
     @Override public void onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}
@@ -50,14 +50,14 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     }
     private void frame(String title){
         LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);root.setPadding(12,10,12,12);root.setBackgroundColor(Color.rgb(246,248,251));
-        TextView h=label(getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز")+"\nدفتر المصنع — "+title,20);h.setTextColor(Color.rgb(11,31,58));h.setGravity(Gravity.CENTER);root.addView(h);
+        TextView h=label(factoryBusinessName()+"\nدفتر المصنع — "+title,20);h.setTextColor(Color.rgb(11,31,58));h.setGravity(Gravity.CENTER);root.addView(h);
         addLanguageButton(root);
         root.addView(button("العودة إلى مصنع الخبائز والحلويات",()->finish()));
         root.addView(button("⌂ الرئيسية",()->{Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);finish();}));
         ScrollView scroll=new ScrollView(this);body=new LinearLayout(this);body.setOrientation(1);body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("🖨️ طباعة الشاشة الحالية",()->printVisibleScreen(title)));setContentView(root);
     }
     private void printVisibleScreen(String title){
-        String business=getSharedPreferences("bakery_profile",MODE_PRIVATE).getString("business_name","المخبز");
+        String business=factoryBusinessName();
         StringBuilder out=new StringBuilder("المنشأة: ").append(business).append("\nدفتر المصنع: ").append(title).append("\nالتاريخ: ").append(today()).append("\n\n");
         appendPrintable(body,out);if(out.length()<80){say("لا توجد بيانات ظاهرة للطباعة.");return;}
         try{ThermalPrinterService.printWithOptions(this,business,title+" - "+business,out.toString());}catch(Exception e){say("تعذر فتح الطباعة: "+e.getMessage());}
@@ -73,7 +73,24 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     private long qty(EditText e){try{return LocalizedNumberParser.parseScaled(e.getText().toString(),3);}catch(Exception x){return 0;}}
     private long amount(EditText e){try{return LocalizedNumberParser.parseWhole(e.getText().toString());}catch(Exception x){return 0;}}
     private void say(String s){Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show();}
-    private void home(){frame("العمليات المتقدمة");body.addView(label("عمليات مستقلة تحفظ في قاعدة بيانات المصنع نفسها، وتعمل دون اتصال بالإنترنت.",14));body.addView(button("مرتجعات المبيعات",()->returns()));body.addView(button("الأعمال تحت التشغيل WIP",()->wip()));body.addView(button("دفتر القيود وعكس القيد",()->journals()));}
+    private void home(){frame("العمليات المتقدمة");body.addView(label("عمليات مستقلة تحفظ في قاعدة بيانات المصنع نفسها، وتعمل دون اتصال بالإنترنت.",14));body.addView(button("بيانات المصنع",()->editFactoryProfile()));
+        body.addView(button("إدارة مستخدمي المصنع",()->FactoryEmployeeAccounts.show(this,db,EnterpriseSession.requireUsername())));body.addView(button("مرتجعات المبيعات",()->returns()));body.addView(button("الأعمال تحت التشغيل WIP",()->wip()));body.addView(button("دفتر القيود وعكس القيد",()->journals()));}
+    private String factoryBusinessName(){
+        String saved=getSharedPreferences("factory_profile",MODE_PRIVATE).getString("business_name","");
+        return saved==null||saved.trim().isEmpty()?"المصنع":saved.trim();
+    }
+    private void editFactoryProfile(){
+        EditText name=new EditText(this);name.setSingleLine(true);name.setHint("اسم المصنع");name.setText(factoryBusinessName());
+        new LocalizedAlertDialogBuilder(this).setTitle("بيانات المصنع").setMessage("يُحفظ الاسم في قاعدة بيانات المصنع ونسخته الاحتياطية، ولا يغيّر اسم المخبز.")
+            .setView(name).setNegativeButton("إلغاء",null).setPositiveButton("حفظ",(dialog,which)->{
+                String value=name.getText().toString().trim();
+                if(value.length()<2){say("أدخل اسم مصنع صحيحاً");return;}
+                ContentValues values=new ContentValues();values.put("business_name",value);
+                if(db.update("company_settings",values,"id=1",null)!=1){say("تعذر حفظ اسم المصنع");return;}
+                getSharedPreferences("factory_profile",MODE_PRIVATE).edit().putString("business_name",value).apply();
+                home();
+            }).show();
+    }
     private void rows(String sql){Cursor c=null;try{c=db.rawQuery(sql,null);while(c.moveToNext())body.addView(label(c.getString(0),13));}finally{if(c!=null)c.close();}}
     private void returns(){
         frame("مرتجعات المبيعات");
