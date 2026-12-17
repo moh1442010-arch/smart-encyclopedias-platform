@@ -343,6 +343,7 @@ final class FactoryBackup {
         ensureColumn(d,"sales","customer_master_id","INTEGER NOT NULL DEFAULT 0");
         ensureColumn(d,"collections","customer_master_id","INTEGER NOT NULL DEFAULT 0");
         ensureColumn(d,"movements","supplier_master_id","INTEGER NOT NULL DEFAULT 0");
+        EnterpriseSchema.ensure(d);
         if (d.getVersion() < 9) d.setVersion(9);
     }
 }
