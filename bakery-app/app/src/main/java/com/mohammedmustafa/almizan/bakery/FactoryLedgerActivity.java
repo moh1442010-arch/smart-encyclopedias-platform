@@ -75,9 +75,6 @@ public class FactoryLedgerActivity extends LocalizedActivity {
     private void say(String s){Toast.makeText(this,UiText.translate(this,s),Toast.LENGTH_LONG).show();}
     private void home(){frame("العمليات المتقدمة");body.addView(label("عمليات مستقلة تحفظ في قاعدة بيانات المصنع نفسها، وتعمل دون اتصال بالإنترنت.",14));body.addView(button("بيانات المصنع",()->editFactoryProfile()));body.addView(button("مرتجعات المبيعات",()->returns()));body.addView(button("الأعمال تحت التشغيل WIP",()->wip()));body.addView(button("دفتر القيود وعكس القيد",()->journals()));}
     private String factoryBusinessName(){
-        Cursor c=db.rawQuery("SELECT business_name FROM company_settings WHERE id=1",null);
-        try{if(c.moveToFirst()){String value=c.getString(0);if(value!=null&&!value.trim().isEmpty())return value.trim();}}
-        finally{c.close();}
         String saved=getSharedPreferences("factory_profile",MODE_PRIVATE).getString("business_name","");
         return saved==null||saved.trim().isEmpty()?"المصنع":saved.trim();
     }
