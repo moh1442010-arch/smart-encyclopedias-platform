@@ -142,7 +142,7 @@ final class PartyDirectory {
                     throw new ArithmeticException("تجاوز مبلغ تكلفة الوحدة الحد الرقمي");
                 long unitCost=unitCostValue.longValue();
                 BakeryPurchaseInventory.receive(db,"SUPPLIER_QUICK",String.valueOf(invoiceId),"1",
-                    invoiceDate,item,stockUnit,quantityMilli,invoiceTotal,unitCost,actor);
+                    invoiceDate,item,stockUnit,quantityMilli,invoiceTotal,unitCost,currency,actor);
             } else if(debt>0) {
                 BakeryPartyLedger.postSupplierOpeningBalance(db,id,debt,currency,invoiceDate,actor,branch);
             }
