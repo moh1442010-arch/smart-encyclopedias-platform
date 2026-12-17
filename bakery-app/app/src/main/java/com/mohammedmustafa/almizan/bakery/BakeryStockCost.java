@@ -45,16 +45,23 @@ final class BakeryStockCost {
         return EnterpriseMath.toLongExact(rounded);
     }
 
-    static long purchaseUnitCostInBaseMinor(SQLiteDatabase db,String date,String transactionCurrency,long unitCostMinor) {
+    static long[] purchaseRate(SQLiteDatabase db,String date,String transactionCurrency) {
         String base=baseCurrency(db);
-        int sourceScale=minorUnits(db,transactionCurrency),targetScale=minorUnits(db,base);
-        if(base.equals(transactionCurrency))return EnterpriseMath.convertMinorUnits(unitCostMinor,1,1,sourceScale,targetScale);
+        minorUnits(db,transactionCurrency);
+        if(base.equals(transactionCurrency))return new long[]{1,1};
         Cursor rate=db.rawQuery("SELECT rate_num,rate_den FROM exchange_rates WHERE base_code=? AND quote_code=? AND effective_at<=? ORDER BY effective_at DESC,id DESC LIMIT 1",
             new String[]{transactionCurrency,base,date});
         try {
             if(!rate.moveToFirst())throw new IllegalStateException("لا يوجد سعر صرف معتمد من "+transactionCurrency+" إلى "+base+" بتاريخ "+date);
-            return EnterpriseMath.convertMinorUnits(unitCostMinor,rate.getLong(0),rate.getLong(1),sourceScale,targetScale);
+            return new long[]{rate.getLong(0),rate.getLong(1)};
         } finally { rate.close(); }
+    }
+
+    static long purchaseUnitCostInBaseMinor(SQLiteDatabase db,String date,String transactionCurrency,long unitCostMinor) {
+        String base=baseCurrency(db);
+        long[] rate=purchaseRate(db,date,transactionCurrency);
+        return EnterpriseMath.convertMinorUnits(unitCostMinor,rate[0],rate[1],
+            minorUnits(db,transactionCurrency),minorUnits(db,base));
     }
 
     static long unitCostMinor(SQLiteDatabase db,JSONObject stock,String item,String legacyMajor) {
