@@ -36,7 +36,11 @@ final class FactoryEmployeeAccounts {
     }
 
     static void show(Activity activity,SQLiteDatabase factoryDb,String actor) {
-        PermissionService.requirePermission(factoryDb,actor,"MAIN","USERS_MANAGE");
+        try { PermissionService.requirePermission(factoryDb,actor,"MAIN","USERS_MANAGE"); }
+        catch(Exception ex) {
+            android.widget.Toast.makeText(activity,"لا تملك صلاحية إدارة مستخدمي المصنع.",android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         LinearLayout form=new LinearLayout(activity);form.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(12*activity.getResources().getDisplayMetrics().density);
         form.setPadding(pad,pad,pad,pad);
