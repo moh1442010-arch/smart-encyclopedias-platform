@@ -20,13 +20,19 @@ final class FactoryEmployeeAccounts {
         EditText pin=new EditText(activity);pin.setSingleLine(true);
         pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         pin.setHint("الرقم السري الخاص بحساب المصنع");
-        new LocalizedAlertDialogBuilder(activity).setTitle("التحقق من حساب المصنع")
+        android.app.AlertDialog dialog=new LocalizedAlertDialogBuilder(activity).setTitle("التحقق من حساب المصنع")
             .setMessage("أدخل الرقم السري المحفوظ في حسابات المصنع. لا تُستخدم كلمة مرور المخبز للتحقق هنا.")
-            .setView(pin).setCancelable(false).setNegativeButton("إلغاء",(dialog,which)->activity.finish())
-            .setPositiveButton("دخول",(dialog,which)->{
-                if(EnterpriseUserService.authenticate(factoryDb,username,pin.getText().toString()))onSuccess.run();
-                else android.widget.Toast.makeText(activity,"رقم المصنع السري غير صحيح أو الحساب معطل.",android.widget.Toast.LENGTH_LONG).show();
-            }).show();
+            .setView(pin).setCancelable(false).setNegativeButton("إلغاء",(d,w)->activity.finish())
+            .setPositiveButton("دخول",null).create();
+        dialog.setOnShowListener(ignored->dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(EnterpriseUserService.authenticate(factoryDb,username,pin.getText().toString())) {
+                dialog.dismiss();onSuccess.run();
+            } else {
+                pin.setError("رقم المصنع السري غير صحيح أو الحساب معطل");
+                pin.setText("");
+            }
+        }));
+        dialog.show();
     }
 
     static void show(Activity activity,SQLiteDatabase factoryDb,String actor) {
