@@ -74,8 +74,8 @@ final class BakeryPurchaseInventory {
                     if(costs==null)costs=new JSONObject();
                     try{costs.put(name,weightedMinor);record.put("unit_cost_minor",costs);}
                     catch(org.json.JSONException ex){throw new IllegalStateException("تعذر حفظ تكلفة الوحدة الدقيقة",ex);}
-                    long displayMajor=new BigDecimal(weightedMinor).divide(new BigDecimal(BigInteger.TEN.pow(baseScale)),0,RoundingMode.HALF_UP).longValueExact();
-                    parts[1]=next+" "+q[1].trim();parts[3]=String.valueOf(displayMajor);
+                    String displayMajor=BakeryStockCost.formatMajor(weightedMinor,baseScale);
+                    parts[1]=next+" "+q[1].trim();parts[3]=displayMajor;
                     if(name.contains("دقيق")||"flour".equalsIgnoreCase(name))put(record,"flour",String.valueOf(next));
                 }
                 if(out.length()>0)out.append("\n");
