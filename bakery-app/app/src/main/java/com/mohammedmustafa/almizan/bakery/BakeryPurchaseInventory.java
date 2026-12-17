@@ -38,7 +38,7 @@ final class BakeryPurchaseInventory {
             String normalizedItem=item.trim().toLowerCase(Locale.ROOT);
             String normalizedUnit=unit.trim().toLowerCase(Locale.ROOT);
             long received=quantityMilli/1000L;
-            for(String line:rows.replace("\r\n","\n").replace('\r','\n').split("\n")) {
+            for(String line:rows.replace("\\r\\n","\\n").replace('\\r','\\n').split("\\n")) {
                 if(line.trim().isEmpty())continue;
                 String[] parts=line.split("\\|",-1);
                 if(parts.length<4)throw new IllegalStateException("صيغة صنف المخزون غير مكتملة");
@@ -56,7 +56,7 @@ final class BakeryPurchaseInventory {
                     parts[1]=next+" "+q[1].trim();parts[3]=String.valueOf(weighted);
                     if(name.contains("دقيق")||"flour".equalsIgnoreCase(name))put(record,"flour",String.valueOf(next));
                 }
-                if(out.length()>0)out.append("\n");
+                if(out.length()>0)out.append("\\n");
                 out.append(String.join(" | ",trim(parts)));
             }
             if(matches!=1)throw new IllegalStateException(matches==0?"الصنف غير موجود في سجل المخزون: "+item:"اسم الصنف مكرر في المخزون؛ وحّد سجل الصنف قبل الشراء");
@@ -94,7 +94,10 @@ final class BakeryPurchaseInventory {
         long totalQty=checkedAdd(oldQty,newQty);
         BigInteger total=BigInteger.valueOf(oldQty).multiply(BigInteger.valueOf(oldCost))
             .add(BigInteger.valueOf(newQty).multiply(BigInteger.valueOf(newCost)));
-        return total.add(BigInteger.valueOf(totalQty/2)).divide(BigInteger.valueOf(totalQty)).longValueExact();
+        BigInteger rounded=total.add(BigInteger.valueOf(totalQty/2)).divide(BigInteger.valueOf(totalQty));
+        if(rounded.signum()<0||rounded.compareTo(BigInteger.valueOf(Long.MAX_VALUE))>0)
+            throw new ArithmeticException("weighted stock cost overflow");
+        return rounded.longValue();
     }
     private static long parseWhole(String value) {
         return new BigDecimal(value.trim()).setScale(0,RoundingMode.UNNECESSARY).longValueExact();
