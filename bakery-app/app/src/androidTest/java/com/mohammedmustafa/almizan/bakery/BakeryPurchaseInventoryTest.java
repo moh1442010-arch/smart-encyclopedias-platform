@@ -63,4 +63,15 @@ public class BakeryPurchaseInventoryTest {
             } catch(IllegalStateException expected) { }
         } finally {if(db!=null)db.close();context.deleteDatabase(name);context.deleteDatabase(name+"-wal");context.deleteDatabase(name+"-shm");}
     }
+    @Test public void inverseDatedExchangeRateIsAcceptedForStockValuation() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String name="bakery_purchase_inverse_fx_"+System.nanoTime()+".db";
+        SQLiteDatabase db=null;
+        try {
+            db=SecureDatabase.open(context,name);EnterpriseSchema.ensure(db);
+            db.execSQL("INSERT INTO exchange_rates(base_code,quote_code,rate_num,rate_den,effective_at,source,created_at) VALUES('SDG','SAR',1,600,'2026-12-01','test-inverse',1)");
+            assertEquals(600L,BakeryStockCost.purchaseUnitCostInBaseMinor(db,"2026-12-17","SAR",100));
+        } finally {if(db!=null)db.close();context.deleteDatabase(name);context.deleteDatabase(name+"-wal");context.deleteDatabase(name+"-shm");}
+    }
+
 }
