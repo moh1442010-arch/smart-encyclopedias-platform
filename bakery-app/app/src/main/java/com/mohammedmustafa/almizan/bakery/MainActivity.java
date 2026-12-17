@@ -1630,8 +1630,9 @@ public class MainActivity extends LocalizedActivity {
             if (p.length<4 || p[0].trim().isEmpty() || p[1].trim().isEmpty() || p[2].trim().isEmpty() || p[3].trim().isEmpty())
                 throw new IllegalArgumentException("كل سطر: الصنف | الرصيد والوحدة | الاستهلاك مع جوال واحد | سعر وحدة الاستهلاك");
             String[] q=p[1].trim().split("\\s+");
-            long qty=parseLong(q[0]), used=parseLong(p[2].trim()), price=parseLong(p[3].trim());
-            if(qty<0 || used<0 || price<0) throw new IllegalArgumentException("الرصيد والاستهلاك والسعر لا تقبل القيم السالبة");
+            int priceScale=BakeryStockCost.minorUnits(store.getReadableDatabase(),BakeryStockCost.baseCurrency(store.getReadableDatabase()));
+            long qty=parseLong(q[0]), used=parseLong(p[2].trim()), priceMinor=LocalizedNumberParser.parseScaled(p[3].trim(),priceScale);
+            if(qty<0 || used<0 || priceMinor<0) throw new IllegalArgumentException("الرصيد والاستهلاك والسعر لا تقبل القيم السالبة");
             if((p[0].trim().contains("دقيق") || p[0].trim().equalsIgnoreCase("flour")) && used!=1)
                 throw new IllegalArgumentException("استهلاك الدقيق الافتراضي جوال واحد لكل جوال شغل.");
             if(p[0].trim().contains("دقيق") || p[0].trim().equalsIgnoreCase("flour")) flourFound=true;
@@ -1737,17 +1738,21 @@ public class MainActivity extends LocalizedActivity {
         if(stock.length()==0) stock=store.getLatest(day,"stock");
         String raw=stock.optString("items_rows","");
         if(raw.trim().isEmpty()) raw=legacyStockRows(stock);
-        long total=0L;
-        for(String line:normalizeRows(raw).split("\\r?\n")) {
+        SQLiteDatabase stockDb=store.getReadableDatabase();
+        int scale=BakeryStockCost.minorUnits(stockDb,BakeryStockCost.baseCurrency(stockDb));
+        long totalMinor=0L;
+        for(String line:normalizeRows(raw).split("\\r?\\n")) {
             if(line.trim().isEmpty()) continue;
             String[] p=line.split("\\|",-1);
             if(p.length==3) p=new String[]{p[0],p[1],(p[0].trim().contains("دقيق")?"1":"0"),p[2]};
             if(p.length<4) continue;
             long consumption=parseLong(p[2].trim());
-            long unitPrice=parseLong(p[3].trim());
-            total=exactAdd(total,exactMultiply(exactMultiply(consumption,unitPrice),workUnits));
+            long unitCostMinor=BakeryStockCost.unitCostMinor(stockDb,stock,p[0].trim(),p[3].trim());
+            totalMinor=exactAdd(totalMinor,exactMultiply(exactMultiply(consumption,unitCostMinor),workUnits));
         }
-        return total;
+        return java.math.BigDecimal.valueOf(totalMinor)
+            .divide(new java.math.BigDecimal(java.math.BigInteger.TEN.pow(scale)),0,java.math.RoundingMode.HALF_UP)
+            .longValueExact();
     }
 
     private long totalOperatingCost() {
