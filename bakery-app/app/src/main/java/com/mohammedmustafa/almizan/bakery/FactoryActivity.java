@@ -60,7 +60,7 @@ public class FactoryActivity extends LocalizedActivity {
         }catch(Exception e){toast("تعذر تجهيز التقرير للطباعة: "+e.getMessage());}
         finally{if(c!=null)c.close();}
     }
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);if(!enforceEntitlement())return;try{String username=EnterpriseSession.requireUsername();db=new DB(this);EnterpriseSchema.ensure(db.w());EnterpriseUserService.ensureOwner(this,db.w());EnterpriseUserService.syncUserFromBakery(this,db.w(),username);db.seedMaterials(DEFAULT_MATERIALS);db.seedProducts(DEFAULT_PRODUCTS);home();}catch(Exception ex){android.util.Log.e("AlMizanFactory","Employee session initialization failed",ex);if(db!=null){db.close();db=null;}Toast.makeText(this,"تعذر التحقق من حساب الموظف وصلاحيات المصنع: "+ex.getMessage(),Toast.LENGTH_LONG).show();finish();}}
+    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);if(!enforceEntitlement())return;try{String username=EnterpriseSession.requireUsername();db=new DB(this);EnterpriseSchema.ensure(db.w());EnterpriseUserService.ensureOwner(this,db.w());EnterpriseUserService.requireLocalFactoryUser(db.w(),username);db.seedMaterials(DEFAULT_MATERIALS);db.seedProducts(DEFAULT_PRODUCTS);home();}catch(Exception ex){android.util.Log.e("AlMizanFactory","Employee session initialization failed",ex);if(db!=null){db.close();db=null;}Toast.makeText(this,"تعذر التحقق من حساب الموظف وصلاحيات المصنع: "+ex.getMessage(),Toast.LENGTH_LONG).show();finish();}}
     @Override protected void onResume(){super.onResume();if(db!=null&&!enforceEntitlement())return;entitlementHandler.removeCallbacks(entitlementWatchdog);entitlementHandler.post(entitlementWatchdog);}
     @Override protected void onPause(){entitlementHandler.removeCallbacks(entitlementWatchdog);super.onPause();}
     @Override public void onUserInteraction(){super.onUserInteraction();if(db!=null&&!enforceEntitlement())return;}
@@ -100,6 +100,7 @@ public class FactoryActivity extends LocalizedActivity {
         frame("الرئيسية");
         body.addView(label("المنشأة: "+businessName()+"\nنظام مستقل عن دفاتر المخبز. كل المخزون والحركات والتكاليف هنا محفوظة في قاعدة بيانات منفصلة.",15));
         body.addView(btn("تعديل اسم المصنع",()->editFactoryName()));
+        body.addView(btn("إدارة مستخدمي المصنع",()->FactoryEmployeeAccounts.show(this,db.w(),EnterpriseSession.requireUsername())));
         body.addView(btn("🖨️ إعداد الطابعة / طباعة تقرير المصنع",()->{new LocalizedAlertDialogBuilder(this).setTitle("الطباعة").setMessage("ستظهر طابعات Android المتاحة. يمكن استخدام طابعة Bluetooth أو Wi-Fi أو USB إذا كان نظام الجهاز يوفر خدمتها.").setNegativeButton("إغلاق",null).setPositiveButton("طباعة تقرير المصنع",(d,w)->printFactoryDaily()).show();}));
         body.addView(btn("سجل عملاء وموردي المصنع",()->factoryParties()));
         body.addView(btn("1. مخزن المواد الخام ومستلزمات المصنع",()->warehouse()));
