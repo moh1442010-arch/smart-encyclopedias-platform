@@ -131,7 +131,7 @@ public class MainActivity extends LocalizedActivity {
 
     @Override public void onBackPressed() {
         if (pinAuthenticated && activeScreenTitle != null
-                && !activeScreenTitle.startsWith("🥖 المحاسب الميزان للمخابز")
+                && !activeScreenTitle.startsWith("🥖 رقمون حسابات المخابز")
                 && LicenseAccessGate.isAccessAllowed(this)) {
             buildHome();
             return;
@@ -201,7 +201,7 @@ public class MainActivity extends LocalizedActivity {
         base("⚠️ تعذر فتح التطبيق");
         content.addView(text("تم تسجيل الخطأ بدل إغلاق التطبيق فجأة. لم تُحذف بيانات الدفاتر. أرسل التقرير للدعم لتحديد السبب بدقة.", 16));
         Button send = button("إرسال تقرير الخطأ عبر واتساب");
-        send.setOnClickListener(v -> openWhatsApp("تقرير تعطل المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + "\n" + report));
+        send.setOnClickListener(v -> openWhatsApp("تقرير تعطل رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + "\n" + report));
         content.addView(send);
         Button retry = button("إعادة محاولة فتح الصفحة الرئيسية");
         retry.setOnClickListener(v -> continueAfterPinAccepted(pendingLoginUsername));
@@ -617,7 +617,7 @@ public class MainActivity extends LocalizedActivity {
         guideQuick.setOnClickListener(v->showGuide());
         quickHelp.addView(guideQuick,new LinearLayout.LayoutParams(actionButtonLp));
         Button supportQuick=button("🟢 دعم واتساب");
-        supportQuick.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق المحاسب الميزان للمخابز "+BuildConfig.VERSION_NAME+"."));
+        supportQuick.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق رقمون حسابات المخابز "+BuildConfig.VERSION_NAME+"."));
         quickHelp.addView(supportQuick,new LinearLayout.LayoutParams(actionButtonLp));
         root.addView(quickHelp);
 
@@ -780,7 +780,7 @@ public class MainActivity extends LocalizedActivity {
             showPaywall();
             return;
         }
-        base("🥖 المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + "");
+        base("🥖 رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + "");
         TextView intro = text("منظومة يومية متكاملة للمخبز — من رصيد الدقيق إلى الإنتاج والتحصيل وهامش الربح.",16);
         content.addView(intro);
         if (!hasActiveLicense()) {
@@ -839,7 +839,7 @@ public class MainActivity extends LocalizedActivity {
         update.setOnClickListener(v -> showUpdateDialog());
         content.addView(update);
         Button pricing = button("🔐 الاشتراك والأسعار والتفعيل"); pricing.setOnClickListener(v->showPaywall()); content.addView(pricing);
-        Button support = button("🟢 الدعم الفني والتفعيل عبر واتساب"); support.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + ".")); content.addView(support);
+        Button support = button("🟢 الدعم الفني والتفعيل عبر واتساب"); support.setOnClickListener(v->openWhatsApp("السلام عليكم، أحتاج دعمًا فنيًا لتطبيق رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + ".")); content.addView(support);
         updateStatus();
     }
 
@@ -2192,7 +2192,7 @@ public class MainActivity extends LocalizedActivity {
 
     private void showUpdateDialog() {
         new LocalizedAlertDialogBuilder(this)
-            .setTitle("⬆️ تحديث المحاسب الميزان للمخابز")
+            .setTitle("⬆️ تحديث رقمون حسابات المخابز")
             .setMessage("الإصدار المثبت: " + BuildConfig.VERSION_NAME +
                 "\nافتح صفحة الإصدار لمراجعة أحدث نسخة وتنزيلها. عند التحديث، لا تحذف التطبيق الحالي؛ نزّل ملف APK وثبّته فوق النسخة الموجودة للمحافظة على بياناتك. إذا رفض الهاتف التحديث، لا تحذف النسخة الحالية قبل أخذ نسخة احتياطية.")
             .setNegativeButton("إلغاء", null)
@@ -2269,7 +2269,7 @@ public class MainActivity extends LocalizedActivity {
             try { store = new Store(); }
             catch (RuntimeException ex) { android.util.Log.e("AlMizanBakery","Backup database unavailable on paywall",ex); }
         }
-        base("🔐 اشتراك المحاسب الميزان للمخابز");
+        base("🔐 اشتراك رقمون حسابات المخابز");
         boolean licensed = hasActiveLicense();
         boolean expired = !LicenseAccessGate.isAccessAllowed(this);
         paywallLocked = expired;
@@ -2277,7 +2277,7 @@ public class MainActivity extends LocalizedActivity {
             ? "اشتراكك مفعّل على هذا الجهاز. يمكنك متابعة الدفاتر أو طلب تجديد الباقة عند الحاجة."
             : expired
                 ? "انتهت فترة التجربة المجانية (7 أيام)، وتم إيقاف الوصول إلى الدفاتر حتى التفعيل. بياناتك المحلية محفوظة ولن تُحذف. اختر الباقة وحوّل المبلغ عبر بنكك ثم أرسل الإيصال عبر واتساب لطلب التفعيل."
-                : "أهلًا بك في المحاسب الميزان للمخابز. بقي نحو " + trialDaysRemaining() + " يومًا من التجربة المجانية. يمكنك اختيار باقة مسبقًا؛ ستظل بياناتك محفوظة على الهاتف.";
+                : "أهلًا بك في رقمون حسابات المخابز. بقي نحو " + trialDaysRemaining() + " يومًا من التجربة المجانية. يمكنك اختيار باقة مسبقًا؛ ستظل بياناتك محفوظة على الهاتف.";
         content.addView(text(trialMessage,16));
         content.addView(text("الاشتراك الشهري — 55,000 جنيه سوداني",18));
         Button monthly=button("اختيار الباقة الشهرية");
@@ -2373,7 +2373,7 @@ public class MainActivity extends LocalizedActivity {
     }
 
     private void chooseCompanyLogo() {
-        pendingActivationMessage = "السلام عليكم، أرسل شعار نشاطي لتخصيص فواتير المحاسب الميزان للمخابز " + BuildConfig.VERSION_NAME + ".\n"+
+        pendingActivationMessage = "السلام عليكم، أرسل شعار نشاطي لتخصيص فواتير رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + ".\n"+
             "معرّف الجهاز: "+deviceId()+"\n"+
             "اسم النشاط: [اكتب اسم المخبز]\n"+
             "يرجى استخدام الشعار في الفواتير بعد مراجعة الطلب.";
