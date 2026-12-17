@@ -65,6 +65,7 @@ public class EnterpriseSchemaMigrationTest {
             assertTrue("Supplier default item field missing",defaultItem);assertTrue("Supplier default unit field missing",defaultUnit);
             long customerId=PartyDirectory.saveCustomer(db,"عميل اختبار","249900000001",125000,"SAR");
             assertTrue(customerId>0);
+            db.execSQL("INSERT INTO exchange_rates(base_code,quote_code,rate_num,rate_den,effective_at,source,created_at) VALUES('AED','SDG',1000,1,'2026-11-07','TEST',1)");
             long supplierId=PartyDirectory.saveSupplier(db,"مورد اختبار","249900000002","دقيق","جوال",50000,"AED");
             assertTrue(supplierId>0);
             PartyDirectory.saveBankAccount(db,"Test SAR","Test Bank","SAR","GB82WEST12345698765432","WESTGB22","");
