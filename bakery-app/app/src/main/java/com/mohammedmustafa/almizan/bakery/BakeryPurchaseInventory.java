@@ -15,13 +15,29 @@ final class BakeryPurchaseInventory {
     static void receive(SQLiteDatabase db,String sourceType,String sourceId,String sourceLineId,
                         String date,String item,String unit,long quantityMilli,long totalMinor,
                         long unitCostMinor,String actor) {
+        receive(db,sourceType,sourceId,sourceLineId,date,item,unit,quantityMilli,totalMinor,
+            unitCostMinor,BakeryStockCost.baseCurrency(db),actor);
+    }
+
+    /** transactionCurrency is the supplier invoice currency; costs are converted at the dated rate into base minor units. */
+    static void receive(SQLiteDatabase db,String sourceType,String sourceId,String sourceLineId,
+                        String date,String item,String unit,long quantityMilli,long totalMinor,
+                        long unitCostMinor,String transactionCurrency,String actor) {
         if(db==null||sourceType==null||sourceId==null||sourceLineId==null||date==null||
            !date.matches("\\d{4}-\\d{2}-\\d{2}")||item==null||item.trim().isEmpty()||
            unit==null||unit.trim().isEmpty()||quantityMilli<=0||totalMinor<0||unitCostMinor<0)
             throw new IllegalArgumentException("بيانات استلام المخزون غير صحيحة");
         if(quantityMilli%1000L!=0)throw new IllegalArgumentException("وحدة المخزون اليومية لا تدعم الكسور حاليًا؛ أدخل كمية صحيحة أو استخدم وحدة أصغر معتمدة");
+        if(transactionCurrency==null||!transactionCurrency.matches("[A-Z]{3}"))throw new IllegalArgumentException("عملة فاتورة المورد غير صحيحة");
         boolean own=!db.inTransaction();if(own)db.beginTransaction();
         try {
+            String baseCurrency=BakeryStockCost.baseCurrency(db);
+            int baseScale=BakeryStockCost.minorUnits(db,baseCurrency);
+            long[] fx=BakeryStockCost.purchaseRate(db,date,transactionCurrency);
+            long baseUnitCostMinor=EnterpriseMath.convertMinorUnits(unitCostMinor,fx[0],fx[1],
+                BakeryStockCost.minorUnits(db,transactionCurrency),baseScale);
+            long baseTotalMinor=EnterpriseMath.convertMinorUnits(totalMinor,fx[0],fx[1],
+                BakeryStockCost.minorUnits(db,transactionCurrency),baseScale);
             Cursor duplicate=db.rawQuery("SELECT 1 FROM bakery_inventory_receipts WHERE source_type=? AND source_id=? AND source_line_id=?",
                 new String[]{sourceType,sourceId,sourceLineId});
             try{if(duplicate.moveToFirst())throw new IllegalStateException("تم استلام هذه الفاتورة في المخزون من قبل");}finally{duplicate.close();}
@@ -48,12 +64,18 @@ final class BakeryPurchaseInventory {
                     matches++;
                     if(!q[1].trim().toLowerCase(Locale.ROOT).equals(normalizedUnit))
                         throw new IllegalStateException("وحدة فاتورة المورد لا تطابق وحدة المخزون للصنف "+name);
-                    long oldQty=parseWhole(q[0]);long oldCost=parseWhole(parts[3].trim());
-                    if(oldQty<0||oldCost<0)throw new IllegalStateException("رصيد أو تكلفة مخزون سالبة للصنف "+name);
-                    if(oldQty>0&&oldCost<=0)throw new IllegalStateException("سعر تكلفة الرصيد الحالي غير مسجل للصنف "+name);
+                    long oldQty=parseWhole(q[0]);
+                    long oldCostMinor=BakeryStockCost.unitCostMinor(db,record,name,parts[3].trim());
+                    if(oldQty<0||oldCostMinor<0)throw new IllegalStateException("رصيد أو تكلفة مخزون سالبة للصنف "+name);
+                    if(oldQty>0&&oldCostMinor<=0)throw new IllegalStateException("سعر تكلفة الرصيد الحالي غير مسجل للصنف "+name);
                     long next=checkedAdd(oldQty,received);
-                    long weighted=weightedAverage(oldQty,oldCost,received,unitCostMinor);
-                    parts[1]=next+" "+q[1].trim();parts[3]=String.valueOf(weighted);
+                    long weightedMinor=BakeryStockCost.weightedAverage(oldQty,oldCostMinor,received,baseUnitCostMinor);
+                    JSONObject costs=record.optJSONObject("unit_cost_minor");
+                    if(costs==null)costs=new JSONObject();
+                    try{costs.put(name,weightedMinor);record.put("unit_cost_minor",costs);}
+                    catch(org.json.JSONException ex){throw new IllegalStateException("تعذر حفظ تكلفة الوحدة الدقيقة",ex);}
+                    long displayMajor=new BigDecimal(weightedMinor).divide(new BigDecimal(BigInteger.TEN.pow(baseScale)),0,RoundingMode.HALF_UP).longValueExact();
+                    parts[1]=next+" "+q[1].trim();parts[3]=String.valueOf(displayMajor);
                     if(name.contains("دقيق")||"flour".equalsIgnoreCase(name))put(record,"flour",String.valueOf(next));
                 }
                 if(out.length()>0)out.append("\n");
@@ -67,10 +89,12 @@ final class BakeryPurchaseInventory {
             ContentValues receipt=new ContentValues();receipt.put("source_type",sourceType);receipt.put("source_id",sourceId);
             receipt.put("source_line_id",sourceLineId);receipt.put("stock_date",date);receipt.put("item_name",item.trim());
             receipt.put("unit",unit.trim());receipt.put("quantity_milli",quantityMilli);receipt.put("total_minor",totalMinor);
+            receipt.put("transaction_currency_code",transactionCurrency);receipt.put("fx_rate_num",fx[0]);receipt.put("fx_rate_den",fx[1]);
+            receipt.put("base_total_minor",baseTotalMinor);receipt.put("base_unit_cost_minor",baseUnitCostMinor);
             receipt.put("created_at",System.currentTimeMillis());db.insertOrThrow("bakery_inventory_receipts",null,receipt);
             ContentValues audit=new ContentValues();audit.put("actor",actor==null?"":actor);audit.put("action","PURCHASE_STOCK_RECEIPT");
             audit.put("entity_type","SUPPLIER_INVOICE");audit.put("entity_ref",sourceType+":"+sourceId+":"+sourceLineId);
-            audit.put("details","item="+item+";unit="+unit+";quantity_milli="+quantityMilli+";date="+date);
+            audit.put("details","item="+item+";unit="+unit+";quantity_milli="+quantityMilli+";date="+date+";currency="+transactionCurrency+";fx="+fx[0]+"/"+fx[1]+";base_total_minor="+baseTotalMinor);
             audit.put("created_at",System.currentTimeMillis());db.insertOrThrow("enterprise_audit_log",null,audit);
             if(own)db.setTransactionSuccessful();
         }finally{if(own)db.endTransaction();}
