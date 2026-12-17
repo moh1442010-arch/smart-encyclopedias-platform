@@ -115,6 +115,13 @@ public class EnterpriseBackupCoverageTest {
             receipt.put("created_at",System.currentTimeMillis());db.insertOrThrow("bakery_inventory_receipts",null,receipt);
             snapshot=PartyDirectoryBackup.export(db);
             PartyDirectoryBackup.validate(snapshot);
+            JSONObject legacyFxSnapshot=new JSONObject(snapshot.toString());
+            legacyFxSnapshot.put("schema_version",6);
+            org.json.JSONArray legacyReceipts=legacyFxSnapshot.getJSONObject("tables").getJSONArray("bakery_inventory_receipts");
+            JSONObject legacyReceipt=legacyReceipts.getJSONObject(0);
+            legacyReceipt.remove("transaction_currency_code");legacyReceipt.remove("fx_rate_num");legacyReceipt.remove("fx_rate_den");
+            legacyReceipt.remove("base_total_minor");legacyReceipt.remove("base_unit_cost_minor");
+            PartyDirectoryBackup.validate(legacyFxSnapshot);
 
 
             ContentValues changed=new ContentValues();changed.put("business_name","Changed");
