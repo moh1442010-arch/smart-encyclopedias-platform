@@ -108,8 +108,8 @@ final class BakeryStockCost {
                 try{result.put(name,minor);}
                 catch(Exception e){throw new IllegalArgumentException("سعر وحدة غير صالح للصنف "+name,e);}
             } else if(!result.has(name)) {
-                long major=LocalizedNumberParser.parseWhole(price);
-                try{result.put(name,majorToMinor(major,scale));}
+                long minor=LocalizedNumberParser.parseScaled(price,scale);
+                try{result.put(name,minor);}
                 catch(Exception e){throw new IllegalArgumentException("سعر وحدة غير صالح للصنف "+name,e);}
             }
         }
