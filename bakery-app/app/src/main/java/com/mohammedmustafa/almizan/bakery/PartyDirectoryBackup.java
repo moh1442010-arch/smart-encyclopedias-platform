@@ -47,7 +47,7 @@ final class PartyDirectoryBackup {
         {"user_id","role_id","branch_id"},
         {"role_id","permission_code"},
         {"id","event_uuid","entity_type","entity_id","operation","payload","created_at","attempt_count","last_error","synced_at"},
-        {"id","source_type","source_id","source_line_id","stock_date","item_name","unit","quantity_milli","total_minor","created_at"}
+        {"id","source_type","source_id","source_line_id","stock_date","item_name","unit","quantity_milli","total_minor","transaction_currency_code","fx_rate_num","fx_rate_den","base_total_minor","base_unit_cost_minor","created_at"}
     };
     private PartyDirectoryBackup(){}
 
@@ -55,7 +55,7 @@ final class PartyDirectoryBackup {
         boolean own=!db.inTransaction();if(own)db.beginTransaction();
         try{
             EnterpriseSchema.ensure(db);
-            JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",6);
+            JSONObject root=new JSONObject();root.put("_type",TYPE);root.put("schema_version",7);
             JSONObject tables=new JSONObject();
             for(int i=0;i<TABLES.length;i++){
                 JSONArray rows=new JSONArray();Cursor c=db.rawQuery("SELECT * FROM "+TABLES[i],null);
@@ -83,13 +83,15 @@ final class PartyDirectoryBackup {
         }finally{if(own)db.endTransaction();}
     }
     static void validate(JSONObject root)throws Exception{
-        if(root==null||!TYPE.equals(root.optString("_type"))||(root.optInt("schema_version")<1||root.optInt("schema_version")>6))throw new IllegalArgumentException("Unsupported party directory backup");
+        if(root==null||!TYPE.equals(root.optString("_type"))||(root.optInt("schema_version")<1||root.optInt("schema_version")>7))throw new IllegalArgumentException("Unsupported party directory backup");
         JSONObject tables=root.optJSONObject("tables");if(tables==null)throw new IllegalArgumentException("Party backup tables missing");
         for(int i=0;i<TABLES.length;i++){
             JSONArray rows=tables.optJSONArray(TABLES[i]);if(rows==null&&((root.optInt("schema_version")==1&&i>=10)||(root.optInt("schema_version")<3&&i>=19)||(root.optInt("schema_version")<4&&i>=27)||(root.optInt("schema_version")<5&&i>=28)||(root.optInt("schema_version")<6&&i>=34)))continue;if(rows==null)throw new IllegalArgumentException("Missing party or ledger table "+TABLES[i]);
             for(int n=0;n<rows.length();n++){
                 JSONObject row=rows.getJSONObject(n);
-                for(String col:COLUMNS[i])if(!row.has(col))throw new IllegalArgumentException("Missing party field "+TABLES[i]+"."+col);
+                for(String col:COLUMNS[i])if(!row.has(col)&&!(i==34&&root.optInt("schema_version")<7&&
+                    Arrays.asList("transaction_currency_code","fx_rate_num","fx_rate_den","base_total_minor","base_unit_cost_minor").contains(col)))
+                    throw new IllegalArgumentException("Missing party field "+TABLES[i]+"."+col);
                 for(java.util.Iterator<String> it=row.keys();it.hasNext();)if(!Arrays.asList(COLUMNS[i]).contains(it.next()))throw new IllegalArgumentException("Unknown party backup field");
                 if(i==10){if(row.optString("code").length()!=3||row.getInt("minor_units")<0||row.getInt("minor_units")>4)throw new IllegalArgumentException("Invalid currency metadata");}
                 else if(i==16){if(row.optString("key").trim().isEmpty()||row.optString("operation").trim().isEmpty())throw new IllegalArgumentException("Invalid idempotency key");}
@@ -168,6 +170,7 @@ final class PartyDirectoryBackup {
                 for(int n=0;n<rows.length();n++){
                     JSONObject row=rows.getJSONObject(n);ContentValues v=new ContentValues();
                     for(String col:COLUMNS[i]){
+                        if(!row.has(col))continue; // Older backup versions use database defaults for newly added columns.
                         Object value=row.get(col);
                         if(value==JSONObject.NULL)v.putNull(col);
                         else if(value instanceof Number)v.put(col,((Number)value).longValue());
