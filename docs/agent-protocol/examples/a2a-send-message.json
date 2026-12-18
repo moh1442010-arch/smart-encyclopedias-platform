@@ -1,0 +1,11 @@
+{
+  "message": {
+    "messageId": "rap-msg-0001",
+    "role": "ROLE_USER",
+    "parts": [
+      {
+        "text": "Audit the inventory valuation workflow. Work read-only. Return findings with evidence and do not modify the repository."
+      }
+    ]
+  }
+}
