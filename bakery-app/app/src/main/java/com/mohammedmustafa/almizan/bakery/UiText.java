@@ -345,6 +345,7 @@ public final class UiText {
             "أدخل رمز التفعيل المختصر الذي وصلك من الدعم. لا تحتاج إلى نسخ أي أكواد طويلة؛ سيتحقق التطبيق من الرمز والجهاز تلقائيًا.\tEnter the short activation code from support. No long code is needed; the app checks the code and device automatically.\n" +
             "يرتبط اشتراكك بهذا الهاتف تلقائيًا. لن تحتاج إلى نسخ معرّف الجهاز أو إرسال أكواد طويلة.\tYour subscription is linked to this phone automatically. No device ID or long code is needed.\n" +
             "أدخل رمز التفعيل المختصر\tEnter Short Activation Code\n" +
+            "🔑 أدخل رمز التفعيل المختصر\t🔑 Enter Short Activation Code\n" +
             "تحقق وتفعيل\tVerify and Activate\n" +
             "جارٍ التحقق…\tVerifying…\n" +
             "أدخل الرمز المختصر بالشكل XXXX-XXXX-XXXX.\tEnter the short code in the format XXXX-XXXX-XXXX.\n" +
