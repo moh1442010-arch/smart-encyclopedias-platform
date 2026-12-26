@@ -230,6 +230,37 @@ async function issueToken(env, deviceId, plan, purchasedAppVersion) {
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, bytes);
   return { token: base64url(bytes) + "." + base64url(signature), expires, appVersion };
 }
+async function activationCodeHash(code) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode("RAQMOON-BAKERY-ACTIVATION-v1:" + code));
+  return base64url(digest);
+}
+function generateActivationCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  let raw = "";
+  for (const byte of bytes) raw += alphabet[byte % alphabet.length];
+  return raw.slice(0,4) + "-" + raw.slice(4,8) + "-" + raw.slice(8,12);
+}
+async function ensureActivationCodeSchema(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS license_activation_codes (code_hash TEXT PRIMARY KEY, order_id TEXT NOT NULL, device_id TEXT NOT NULL, plan TEXT NOT NULL, activation_token TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL, redeemed_at TEXT)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_license_activation_codes_order ON license_activation_codes(order_id, created_at)").run();
+}
+async function issueShortActivationCode(env, order, token, expiresAt) {
+  await ensureActivationCodeSchema(env);
+  await env.DB.prepare("UPDATE license_activation_codes SET redeemed_at=? WHERE order_id=? AND redeemed_at IS NULL").bind(new Date().toISOString(), order.id).run();
+  const code = generateActivationCode();
+  const codeHash = await activationCodeHash(code);
+  await env.DB.prepare("INSERT INTO license_activation_codes(code_hash,order_id,device_id,plan,activation_token,expires_at,created_at,redeemed_at) VALUES(?,?,?,?,?,?,?,NULL)").bind(codeHash, order.id, order.device_id, order.plan, token, expiresAt, new Date().toISOString()).run();
+  return code;
+}
+async function allowActivationAttempt(request, env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS license_activation_rate_limits (ip_hash TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)").run();
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(ip + "|RAQMOON-Activation-Rate-v1"));
+  const ipHash = base64url(digest), now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("INSERT INTO license_activation_rate_limits(ip_hash,window_start,attempts) VALUES(?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN license_activation_rate_limits.window_start<=? THEN 1 ELSE license_activation_rate_limits.attempts+1 END,window_start=CASE WHEN license_activation_rate_limits.window_start<=? THEN ? ELSE license_activation_rate_limits.window_start END RETURNING attempts").bind(ipHash, now, now - 900, now - 900, now).first();
+  return Boolean(row && row.attempts <= 8);
+}
 async function audit(env, orderId, event, actor, detail = "") {
   await env.DB.prepare(
     "INSERT INTO license_audit(order_id,event,actor,created_at,detail) VALUES(?,?,?,?,?)"
@@ -468,6 +499,25 @@ async function handle(request, env) {
     return json({ ok: true, service: "al-mizan-bakery-licensing", mode: "manual-payment-review" });
   }
 
+  if (url.pathname === "/api/activate" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+    const code = cleanText(body.code, 32).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const deviceId = cleanText(body.deviceId, 100);
+    if (!/^[A-HJ-NP-Z2-9]{12}$/.test(code) || !validDevice(deviceId)) return json({ error: "INVALID_ACTIVATION_CODE" }, 400);
+    if (!await allowActivationAttempt(request, env)) return json({ error: "ACTIVATION_RATE_LIMITED" }, 429);
+    await ensureActivationCodeSchema(env);
+    const codeHash = await activationCodeHash(code);
+    const row = await env.DB.prepare("SELECT code_hash,device_id,activation_token,expires_at,redeemed_at FROM license_activation_codes WHERE code_hash=?").bind(codeHash).first();
+    if (!row || row.redeemed_at) return json({ error: "ACTIVATION_CODE_INVALID_OR_USED" }, 404);
+    if (!constantTimeEqual(row.device_id, deviceId)) return json({ error: "ACTIVATION_DEVICE_MISMATCH" }, 403);
+    const redeemedAt = new Date().toISOString();
+    const result = await env.DB.prepare("UPDATE license_activation_codes SET redeemed_at=? WHERE code_hash=? AND redeemed_at IS NULL AND device_id=?").bind(redeemedAt, codeHash, deviceId).run();
+    if (!result.meta || result.meta.changes !== 1) return json({ error: "ACTIVATION_CODE_ALREADY_USED" }, 409);
+    return json({ activationToken: row.activation_token, expiresAt: row.expires_at, message: "تم التحقق من الرمز." });
+  }
+
+
   if (url.pathname === "/api/orders" && request.method === "POST") {
     let body;
     try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
@@ -574,8 +624,14 @@ async function handle(request, env) {
       .bind(now, now, note || "تمت مراجعة الدفع وإصدار الترخيص.", issued.token, issued.expires, orderId).run();
     // Concurrent admin requests must not issue multiple successful approvals for one order.
     if (!result.meta || result.meta.changes !== 1) return json({ error: "ORDER_ALREADY_REVIEWED" }, 409);
-    await audit(env, orderId, "license_issued", "admin", `plan=${order.plan};version=${issued.appVersion}`);
-    return json({ orderId, status: "approved", activationToken: issued.token, expiresAt: issued.expires, appVersion: issued.appVersion });
+    let activationCode;
+    try { activationCode = await issueShortActivationCode(env, order, issued.token, issued.expires); }
+    catch (e) {
+      await audit(env, orderId, "short_code_issue_failed", "admin", String(e && e.message || e));
+      return json({ error: "SHORT_ACTIVATION_CODE_ISSUE_FAILED" }, 503);
+    }
+    await audit(env, orderId, "license_issued", "admin", "plan=" + order.plan + ";version=" + issued.appVersion + ";short_code=true");
+    return json({ orderId, status: "approved", activationCode, expiresAt: issued.expires, appVersion: issued.appVersion });
   }
 
   const tokenMatch = url.pathname.match(/^\/admin\/orders\/([0-9a-f-]{36})\/token$/i);
@@ -586,11 +642,12 @@ async function handle(request, env) {
     try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
     const note = cleanText(body.note, 500);
     if (note.length < 4) return json({ error: "RETRIEVAL_REASON_REQUIRED" }, 400);
-    const order = await env.DB.prepare("SELECT id,status,activation_token,token_expires,app_version FROM license_orders WHERE id=?").bind(tokenMatch[1]).first();
+    const order = await env.DB.prepare("SELECT id,status,device_id,plan,activation_token,token_expires,app_version FROM license_orders WHERE id=?").bind(tokenMatch[1]).first();
     if (!order) return json({ error: "ORDER_NOT_FOUND" }, 404);
     if (order.status !== "approved" || !order.activation_token) return json({ error: "LICENSE_NOT_ISSUED" }, 409);
-    await audit(env, order.id, "license_token_retrieved", "admin", note);
-    return json({ orderId: order.id, activationToken: order.activation_token, expiresAt: order.token_expires, appVersion: order.app_version });
+    const activationCode = await issueShortActivationCode(env, order, order.activation_token, order.token_expires);
+    await audit(env, order.id, "short_activation_code_reissued", "admin", note);
+    return json({ orderId: order.id, activationCode, expiresAt: order.token_expires, appVersion: order.app_version });
   }
 
   return json({ error: "NOT_FOUND" }, 404);
