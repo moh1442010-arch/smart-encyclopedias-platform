@@ -97,6 +97,19 @@ final class EnterpriseUserService {
     }
 
 
+    /** Factory authorization is resolved only against the factory database; no bakery database is opened or queried. */
+    static void requireLocalFactoryUser(SQLiteDatabase factoryDb,String username) {
+        if(factoryDb==null||blank(username))throw new SecurityException("جلسة المصنع غير صالحة");
+        Cursor user=factoryDb.rawQuery("SELECT active FROM users WHERE username=?",new String[]{username.trim()});
+        try {
+            if(!user.moveToFirst())throw new SecurityException("حساب الموظف غير موجود في حسابات المصنع. اطلب من مالك المصنع إنشاء حساب مستقل.");
+            if(user.getInt(0)!=1)throw new SecurityException("حساب الموظف معطل في المصنع");
+        } finally {user.close();}
+        Cursor roles=factoryDb.rawQuery("SELECT COUNT(*) FROM user_roles ur JOIN branches b ON b.id=ur.branch_id WHERE ur.user_id=(SELECT id FROM users WHERE username=?) AND b.branch_code='MAIN'",new String[]{username.trim()});
+        try {roles.moveToFirst();if(roles.getLong(0)==0)throw new SecurityException("لا توجد صلاحية فرع للمستخدم داخل المصنع");}
+        finally {roles.close();}
+    }
+
     /** Opens the production bakery database and copies the authenticated employee into the isolated factory ledger. */
     static void syncUserFromBakery(Context context,SQLiteDatabase target,String username) {
         SQLiteDatabase source=SecureDatabase.open(context,"almizan_bakery_250.db");

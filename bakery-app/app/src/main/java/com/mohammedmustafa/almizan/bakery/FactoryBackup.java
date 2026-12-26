@@ -82,9 +82,11 @@ final class FactoryBackup {
         SQLiteDatabase db = open(context,databaseName);
         try {
             ensureSchema(db);
+            db.beginTransaction();
+            try {
             JSONObject root = new JSONObject();
             root.put("_type", TYPE);
-            root.put("schema_version", 9);
+            root.put("schema_version", 10);
             JSONObject tables = new JSONObject();
             for (int i=0;i<TABLES.length;i++) {
                 JSONArray rows = new JSONArray();
@@ -109,18 +111,27 @@ final class FactoryBackup {
             profile.put("business_name",context.getSharedPreferences("factory_profile",Context.MODE_PRIVATE).getString("business_name",""));
             root.put("profile",profile);
             root.put("tables", tables);
+            // Factory-local users, roles, permissions, periods, GL and audit data travel with the factory snapshot.
+            root.put("enterprise_snapshot",PartyDirectoryBackup.export(db));
+            db.setTransactionSuccessful();
             return root;
+            } finally { db.endTransaction(); }
         } finally { db.close(); }
     }
 
     static void validate(JSONObject root) throws Exception {
-        if (root == null || !TYPE.equals(root.optString("_type")) || (root.optInt("schema_version") < 3 || root.optInt("schema_version") > 9))
+        if (root == null || !TYPE.equals(root.optString("_type")) || (root.optInt("schema_version") < 3 || root.optInt("schema_version") > 10))
             throw new IllegalArgumentException("Unsupported factory backup format");
         JSONObject tables = root.optJSONObject("tables");
         if (tables == null) throw new IllegalArgumentException("Factory backup tables are missing");
         if(root.optInt("schema_version")>=9){
             JSONObject profile=root.optJSONObject("profile");
             if(profile==null||!profile.has("business_name"))throw new IllegalArgumentException("Factory backup identity is missing");
+        }
+        if(root.optInt("schema_version")>=10){
+            JSONObject enterprise=root.optJSONObject("enterprise_snapshot");
+            if(enterprise==null)throw new IllegalArgumentException("Factory employee and ledger backup is missing");
+            PartyDirectoryBackup.validate(enterprise);
         }
         for (int i=0;i<TABLES.length;i++) {
             JSONArray rows = tables.optJSONArray(TABLES[i]);
@@ -262,6 +273,8 @@ final class FactoryBackup {
                     }
                 }
                 ensureFactoryPartyMasters(db);
+                if(root.optInt("schema_version")>=10)
+                    PartyDirectoryBackup.restore(db,root.getJSONObject("enterprise_snapshot"));
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
             if(root.optInt("schema_version")>=9){
@@ -330,6 +343,7 @@ final class FactoryBackup {
         ensureColumn(d,"sales","customer_master_id","INTEGER NOT NULL DEFAULT 0");
         ensureColumn(d,"collections","customer_master_id","INTEGER NOT NULL DEFAULT 0");
         ensureColumn(d,"movements","supplier_master_id","INTEGER NOT NULL DEFAULT 0");
+        EnterpriseSchema.ensure(d);
         if (d.getVersion() < 9) d.setVersion(9);
     }
 }

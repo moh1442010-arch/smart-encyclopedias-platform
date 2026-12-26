@@ -96,4 +96,38 @@ public class EmployeeAccountsTest {
         }
     }
 
+    @Test public void factoryAuthorizationUsesOnlyFactoryLocalAccounts() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        String databaseName="factory_local_users_"+System.nanoTime()+".db";
+        SQLiteDatabase factory=null;
+        SharedPreferences prefs=context.getSharedPreferences(MainActivity.class.getSimpleName(),Context.MODE_PRIVATE);
+        String oldSalt=prefs.getString("pin_salt",null),oldHash=prefs.getString("pin_hash",null);
+        try {
+            factory=SecureDatabase.open(context,databaseName);
+            EnterpriseSchema.ensure(factory);
+            byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);
+            byte[] ownerHash=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
+                .generateSecret(new PBEKeySpec("123456".toCharArray(),salt,120000,256)).getEncoded();
+            prefs.edit().putString("pin_salt",Base64.getEncoder().encodeToString(salt))
+                .putString("pin_hash",Base64.getEncoder().encodeToString(ownerHash)).commit();
+            EnterpriseUserService.ensureOwner(context,factory);
+            EnterpriseUserService.saveEmployee(factory,"owner","factoryclerk","موظف المصنع","777777","STOREKEEPER");
+            EnterpriseUserService.requireLocalFactoryUser(factory,"factoryclerk");
+            try {
+                EnterpriseUserService.requireLocalFactoryUser(factory,"bakery_only_user");
+                fail("a bakery-only account must not be authorized in the factory");
+            } catch(SecurityException expected) { }
+            EnterpriseUserService.setActive(factory,"owner","factoryclerk",false);
+            try {
+                EnterpriseUserService.requireLocalFactoryUser(factory,"factoryclerk");
+                fail("a disabled factory account must not open the factory");
+            } catch(SecurityException expected) { }
+        } finally {
+            if(oldSalt==null)prefs.edit().remove("pin_salt").commit();else prefs.edit().putString("pin_salt",oldSalt).commit();
+            if(oldHash==null)prefs.edit().remove("pin_hash").commit();else prefs.edit().putString("pin_hash",oldHash).commit();
+            if(factory!=null)factory.close();
+            context.deleteDatabase(databaseName);context.deleteDatabase(databaseName+"-wal");context.deleteDatabase(databaseName+"-shm");
+        }
+    }
+
 }

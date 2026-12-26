@@ -35,6 +35,9 @@ public class UiTextLocalizationTest {
         assertEquals("👥 Employee Accounts and Roles", UiText.translate(context, "👥 إدارة حسابات الموظفين والأدوار"));
         assertEquals("Username (English)", UiText.translate(context, "اسم الدخول بالإنجليزية"));
         assertEquals("Save Employee and Role", UiText.translate(context, "حفظ الموظف والدور"));
+        assertEquals("Supplier Purchase Invoices", UiText.translate(context, "فواتير مشتريات الموردين"));
+        assertEquals("Save Purchase Invoice and Post", UiText.translate(context, "حفظ فاتورة الشراء وترحيلها"));
+        assertEquals("Supplier opening balance data is invalid", UiText.translate(context, "بيانات الرصيد الافتتاحي للمورد غير صحيحة"));
         assertEquals("🔄 Sign Out and Switch Employee", UiText.translate(context, "🔄 تسجيل الخروج وتبديل الموظف"));
     }
     @Test public void keepsArabicAsDefaultAndDoesNotTranslateUserEnteredText() {

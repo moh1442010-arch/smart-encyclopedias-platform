@@ -88,3 +88,22 @@ CREATE TABLE IF NOT EXISTS analytics_daily (
   views INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (visit_date, page_path)
 );
+
+CREATE TABLE IF NOT EXISTS license_activation_codes (
+  code_hash TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  activation_token TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  redeemed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_license_activation_codes_order
+  ON license_activation_codes(order_id, created_at);
+
+CREATE TABLE IF NOT EXISTS license_activation_rate_limits (
+  ip_hash TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  attempts INTEGER NOT NULL
+);

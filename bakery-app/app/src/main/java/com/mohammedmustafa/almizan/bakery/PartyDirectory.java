@@ -122,13 +122,29 @@ final class PartyDirectory {
             v.put("name",name.trim());v.put("phone",safe(phone));v.put("default_item",safe(item));v.put("default_unit",safe(unit));
             v.put("opening_balance_minor",debt);v.put("currency_code",currency);v.put("created_at",System.currentTimeMillis());
             long id=db.insertOrThrow("suppliers",null,v);
+            String actor=EnterpriseSession.requireUsername(),branch=EnterpriseSession.requireBranchCode();
+            PermissionService.requirePermission(db,actor,branch,"PURCHASE_CREATE");
+            String invoiceDate=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new java.util.Date());
             if(quantityMilli>0) {
                 ContentValues invoice=new ContentValues();invoice.put("supplier_id",id);invoice.put("item_name",item.trim());
                 invoice.put("quantity_milli",quantityMilli);invoice.put("invoice_total_minor",invoiceTotal);
                 invoice.put("paid_cash_minor",paidCash);invoice.put("paid_bank_minor",paidBank);
                 invoice.put("bank_reference",safe(bankRef));invoice.put("debt_minor",debt);
-                invoice.put("currency_code",currency);invoice.put("invoice_date",new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new java.util.Date()));
-                invoice.put("created_at",System.currentTimeMillis());db.insertOrThrow("supplier_quick_invoices",null,invoice);
+                invoice.put("currency_code",currency);invoice.put("invoice_date",invoiceDate);
+                invoice.put("created_at",System.currentTimeMillis());
+                long invoiceId=db.insertOrThrow("supplier_quick_invoices",null,invoice);
+                BakeryPartyLedger.postSupplierInvoice(db,invoiceId,invoiceDate,invoiceTotal,paidCash,paidBank,debt,currency,actor,branch);
+                String stockUnit=safe(unit);
+                if(stockUnit.isEmpty())throw new IllegalArgumentException("حدد وحدة الصنف قبل تسجيل كمية مشتراة");
+                java.math.BigInteger unitCostValue=java.math.BigInteger.valueOf(invoiceTotal).multiply(java.math.BigInteger.valueOf(1000))
+                    .add(java.math.BigInteger.valueOf(quantityMilli/2)).divide(java.math.BigInteger.valueOf(quantityMilli));
+                if(unitCostValue.signum()<0||unitCostValue.compareTo(java.math.BigInteger.valueOf(Long.MAX_VALUE))>0)
+                    throw new ArithmeticException("تجاوز مبلغ تكلفة الوحدة الحد الرقمي");
+                long unitCost=unitCostValue.longValue();
+                BakeryPurchaseInventory.receive(db,"SUPPLIER_QUICK",String.valueOf(invoiceId),"1",
+                    invoiceDate,item,stockUnit,quantityMilli,invoiceTotal,unitCost,currency,actor);
+            } else if(debt>0) {
+                BakeryPartyLedger.postSupplierOpeningBalance(db,id,debt,currency,invoiceDate,actor,branch);
             }
             db.setTransactionSuccessful();return id;
         } finally {db.endTransaction();}

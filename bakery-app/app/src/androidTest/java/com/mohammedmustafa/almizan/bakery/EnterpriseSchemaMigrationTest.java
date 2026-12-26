@@ -26,10 +26,17 @@ public class EnterpriseSchemaMigrationTest {
             db.execSQL("CREATE TABLE records(day TEXT NOT NULL,module TEXT NOT NULL,payload TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(day,module))");
             db.execSQL("INSERT INTO records(day,module,payload,updated_at) VALUES('2026-11-06','stock','KEEP_EXISTING_STOCK',123)");
             EnterpriseSchema.ensure(db);
+            android.content.ContentValues owner=new android.content.ContentValues();
+            owner.put("username","owner");owner.put("display_name","Owner");
+            owner.put("pin_salt",new byte[16]);owner.put("pin_hash",new byte[32]);
+            owner.put("active",1);owner.put("created_at",System.currentTimeMillis());
+            db.insertOrThrow("users",null,owner);
+            db.execSQL("INSERT INTO user_roles(user_id,role_id,branch_id) SELECT u.id,r.id,b.id FROM users u,roles r,branches b WHERE u.username='owner' AND r.role_code='OWNER' AND b.branch_code='MAIN'");
+            EnterpriseSession.start("owner","MAIN");
             Cursor old=db.rawQuery("SELECT payload FROM records WHERE day='2026-11-06' AND module='stock'",null);
             try { assertTrue(old.moveToFirst()); assertEquals("KEEP_EXISTING_STOCK",old.getString(0)); }
             finally { old.close(); }
-            String[] required={"company_settings","countries","currencies","exchange_rates","branches","users","roles","permissions","suppliers","customers","company_bank_accounts","party_opening_payments","party_payments","supplier_quick_invoices","purchase_invoices","purchase_lines","supplier_payments","employees","payroll_periods","payroll_items","fixed_assets","depreciation_entries","sync_outbox","tax_rules","financial_periods","chart_of_accounts","gl_journal_entries","gl_journal_lines","idempotency_keys"};
+            String[] required={"company_settings","countries","currencies","exchange_rates","branches","users","roles","permissions","suppliers","customers","company_bank_accounts","party_opening_payments","party_payments","supplier_quick_invoices","purchase_invoices","purchase_lines","supplier_payments","employees","payroll_periods","payroll_items","fixed_assets","depreciation_entries","sync_outbox","tax_rules","financial_periods","chart_of_accounts","gl_journal_entries","gl_journal_lines","idempotency_keys","bakery_sales_posting_state","bakery_operational_posting_state","enterprise_audit_log"};
             for(String table:required) {
                 Cursor exists=db.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?",new String[]{table});
                 try { assertTrue("Missing table "+table,exists.moveToFirst()&&exists.getInt(0)==1); }
@@ -58,6 +65,7 @@ public class EnterpriseSchemaMigrationTest {
             assertTrue("Supplier default item field missing",defaultItem);assertTrue("Supplier default unit field missing",defaultUnit);
             long customerId=PartyDirectory.saveCustomer(db,"عميل اختبار","249900000001",125000,"SAR");
             assertTrue(customerId>0);
+            db.execSQL("INSERT INTO exchange_rates(base_code,quote_code,rate_num,rate_den,effective_at,source,created_at) VALUES('AED','SDG',1000,1,'2026-11-07','TEST',1)");
             long supplierId=PartyDirectory.saveSupplier(db,"مورد اختبار","249900000002","دقيق","جوال",50000,"AED");
             assertTrue(supplierId>0);
             PartyDirectory.saveBankAccount(db,"Test SAR","Test Bank","SAR","GB82WEST12345698765432","WESTGB22","");
@@ -79,6 +87,7 @@ public class EnterpriseSchemaMigrationTest {
             catch(RuntimeException expected) { orphanRejected=true; }
             assertTrue("Foreign key must reject orphan supplier payment",orphanRejected);
         } finally {
+            EnterpriseSession.end();
             db.close();
             context.deleteDatabase(name);
             context.deleteDatabase(name+"-wal");

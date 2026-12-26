@@ -180,3 +180,53 @@ test("2.8.1 candidate order is accepted as pending without issuing an activation
   assert.ok(writes.some(x => x.sql.includes("INSERT INTO license_orders") && x.values.includes("2.8.1")));
   assert.ok(writes.some(x => x.sql.includes("INSERT INTO license_audit") && x.values.includes("order_created")));
 });
+
+test("short activation code is one-time and bound to the requested device", async () => {
+  const code = "ABCDEFGHJKLM";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("RAQMOON-BAKERY-ACTIVATION-v1:" + code));
+  const hash = Buffer.from(digest).toString("base64url");
+  let redeemedAt = null;
+  const db = {
+    prepare(sql) {
+      return {
+        run: async () => ({ meta: { changes: 1 } }),
+        bind(...values) {
+          return {
+            first: async () => {
+              if (sql.includes("license_activation_rate_limits")) return { attempts: 1 };
+              if (sql.includes("SELECT code_hash,device_id,activation_token")) {
+                return { code_hash: hash, device_id: "DEVICE-12345678", activation_token: "SIGNED-LICENSE-TOKEN", expires_at: 0, redeemed_at: redeemedAt };
+              }
+              return null;
+            },
+            run: async () => {
+              if (sql.includes("UPDATE license_activation_codes SET redeemed_at")) redeemedAt = values[0];
+              return { meta: { changes: 1 } };
+            }
+          };
+        }
+      };
+    }
+  };
+  const request = () => new Request("https://bakery-test.local/api/activate", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "192.0.2.90" },
+    body: JSON.stringify({ code: "ABCD-EFGH-JKLM", deviceId: "DEVICE-12345678", appVersion: "2.8.1" })
+  });
+  const first = await worker.fetch(request(), { DB: db });
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).activationToken, "SIGNED-LICENSE-TOKEN");
+  const second = await worker.fetch(request(), { DB: db });
+  assert.equal(second.status, 404);
+  assert.equal((await second.json()).error, "ACTIVATION_CODE_INVALID_OR_USED");
+});
+
+test("short activation rejects malformed codes before accessing the database", async () => {
+  const response = await worker.fetch(new Request("https://bakery-test.local/api/activate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code: "THIS-IS-NOT-A-CODE", deviceId: "DEVICE-12345678" })
+  }), { DB: {} });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "INVALID_ACTIVATION_CODE");
+});
