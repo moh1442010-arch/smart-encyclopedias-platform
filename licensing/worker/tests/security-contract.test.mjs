@@ -189,6 +189,7 @@ test("short activation code is one-time and bound to the requested device", asyn
   const db = {
     prepare(sql) {
       return {
+        run: async () => ({ meta: { changes: 1 } }),
         bind(...values) {
           return {
             first: async () => {
