@@ -2324,16 +2324,8 @@ public class MainActivity extends LocalizedActivity {
         lifetime.setOnClickListener(v->requestActivation("شراء مرة واحدة","1,050,000 جنيه سوداني"));
         content.addView(lifetime);
         content.addView(text("تنبيه قبل الدفع: الشراء لمرة واحدة يفعّل هذا الإصدار فقط ولا يشمل التحديثات المستقبلية. الباقات الشهرية والسنوية تشمل التحديثات طوال فترة الاشتراك.",13));
-        content.addView(text("معرّف هذا الجهاز لربط الاشتراك به:",14));
-        content.addView(text(deviceId(),13));
-        Button copyDevice=button("📋 نسخ معرّف الجهاز لإرساله للدعم");
-        copyDevice.setOnClickListener(v->{
-            android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("Bakery device ID",deviceId()));
-            toast("تم نسخ معرّف الجهاز. أرسله للدعم فقط؛ لا ترسل كلمة مرورك.");
-        });
-        content.addView(copyDevice);
-        Button activate=button("🔑 أدخل رمز التفعيل بعد موافقة الدعم");
+        content.addView(text("يرتبط اشتراكك بهذا الهاتف تلقائيًا. لن تحتاج إلى نسخ معرّف الجهاز أو إرسال أكواد طويلة.",14));
+        Button activate=button("🔑 أدخل رمز التفعيل المختصر");
         activate.setOnClickListener(v->showActivationDialog());
         content.addView(activate);
         content.addView(text("الدفع المحلي عبر بنكك — رقم الحساب: 1882224",16));
