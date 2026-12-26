@@ -510,6 +510,7 @@ async function handle(request, env) {
     const codeHash = await activationCodeHash(code);
     const row = await env.DB.prepare("SELECT code_hash,device_id,activation_token,expires_at,redeemed_at FROM license_activation_codes WHERE code_hash=?").bind(codeHash).first();
     if (!row || row.redeemed_at) return json({ error: "ACTIVATION_CODE_INVALID_OR_USED" }, 404);
+    if (Number(row.expires_at) > 0 && Math.floor(Date.now() / 1000) > Number(row.expires_at)) return json({ error: "ACTIVATION_CODE_EXPIRED" }, 410);
     if (!constantTimeEqual(row.device_id, deviceId)) return json({ error: "ACTIVATION_DEVICE_MISMATCH" }, 403);
     const redeemedAt = new Date().toISOString();
     const result = await env.DB.prepare("UPDATE license_activation_codes SET redeemed_at=? WHERE code_hash=? AND redeemed_at IS NULL AND device_id=?").bind(redeemedAt, codeHash, deviceId).run();
