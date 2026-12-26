@@ -341,6 +341,21 @@ public final class UiText {
             "لا يوجد سعر صرف معتمد بتاريخ العملية من \tNo approved exchange rate on the transaction date from \n" +
             "تغير رصيد فاتورة المورد أثناء توزيع السداد\tSupplier invoice balance changed while allocating payment\n" +
             "تغير رصيد الطرف أثناء التسوية؛ أعد المحاولة\tParty balance changed during settlement. Please retry.\n";
+        entries +=
+            "أدخل رمز التفعيل المختصر الذي وصلك من الدعم. لا تحتاج إلى نسخ أي أكواد طويلة؛ سيتحقق التطبيق من الرمز والجهاز تلقائيًا.\tEnter the short activation code from support. No long code is needed; the app checks the code and device automatically.\n" +
+            "يرتبط اشتراكك بهذا الهاتف تلقائيًا. لن تحتاج إلى نسخ معرّف الجهاز أو إرسال أكواد طويلة.\tYour subscription is linked to this phone automatically. No device ID or long code is needed.\n" +
+            "أدخل رمز التفعيل المختصر\tEnter Short Activation Code\n" +
+            "تحقق وتفعيل\tVerify and Activate\n" +
+            "جارٍ التحقق…\tVerifying…\n" +
+            "أدخل الرمز المختصر بالشكل XXXX-XXXX-XXXX.\tEnter the short code in the format XXXX-XXXX-XXXX.\n" +
+            "هذا الرمز صادر لجهاز آخر. تواصل مع الدعم لتصحيح ربط الجهاز.\tThis code was issued for another device. Contact support to correct the device binding.\n" +
+            "تجاوزت عدد المحاولات. انتظر 15 دقيقة ثم حاول مجددًا.\tToo many attempts. Wait 15 minutes and try again.\n" +
+            "الرمز غير صحيح أو استُخدم من قبل. راجع الرمز أو تواصل مع الدعم.\tThe code is invalid or already used. Check the code or contact support.\n" +
+            "تم استلام الترخيص لكن تعذر التحقق من توقيعه أو بياناته. لم يتم تفعيل التطبيق.\tThe licence was received but its signature or details could not be verified. The app was not activated.\n" +
+            "تعذر حفظ الترخيص والتحقق منه على هذا الجهاز. بياناتك لم تُحذف.\tThe licence could not be saved and verified on this device. Your data was not deleted.\n" +
+            "تعذر الاتصال بخدمة التفعيل. تحقق من الإنترنت وحاول مرة أخرى.\tCould not connect to activation service. Check your internet and try again.\n" +
+            "تم تفعيل اشتراكك بنجاح. سجّل الدخول للمتابعة.\tYour subscription was activated successfully. Sign in to continue.\n" +
+            "تعذر التحقق من الترخيص. بياناتك محفوظة؛ تواصل مع الدعم.\tCould not verify the licence. Your data is saved; contact support.\n";
         for (String line : entries.split("\\n")) {
             int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));
