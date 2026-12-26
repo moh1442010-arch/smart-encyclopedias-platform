@@ -627,6 +627,8 @@ async function handle(request, env) {
     let activationCode;
     try { activationCode = await issueShortActivationCode(env, order, issued.token, issued.expires); }
     catch (e) {
+      await env.DB.prepare("UPDATE license_orders SET status='pending',activation_token=NULL,token_expires=NULL,updated_at=?,reviewed_at=NULL WHERE id=? AND status='approved'")
+        .bind(new Date().toISOString(), orderId).run();
       await audit(env, orderId, "short_code_issue_failed", "admin", String(e && e.message || e));
       return json({ error: "SHORT_ACTIVATION_CODE_ISSUE_FAILED" }, 503);
     }
