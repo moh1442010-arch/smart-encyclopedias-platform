@@ -350,6 +350,7 @@ public final class UiText {
             "جارٍ التحقق…\tVerifying…\n" +
             "أدخل الرمز المختصر بالشكل XXXX-XXXX-XXXX.\tEnter the short code in the format XXXX-XXXX-XXXX.\n" +
             "هذا الرمز صادر لجهاز آخر. تواصل مع الدعم لتصحيح ربط الجهاز.\tThis code was issued for another device. Contact support to correct the device binding.\n" +
+            "انتهت صلاحية هذا الرمز. تواصل مع الدعم لإصدار رمز جديد.\tThis activation code has expired. Contact support for a new code.\n" +
             "تجاوزت عدد المحاولات. انتظر 15 دقيقة ثم حاول مجددًا.\tToo many attempts. Wait 15 minutes and try again.\n" +
             "الرمز غير صحيح أو استُخدم من قبل. راجع الرمز أو تواصل مع الدعم.\tThe code is invalid or already used. Check the code or contact support.\n" +
             "تم استلام الترخيص لكن تعذر التحقق من توقيعه أو بياناته. لم يتم تفعيل التطبيق.\tThe licence was received but its signature or details could not be verified. The app was not activated.\n" +
