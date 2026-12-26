@@ -364,57 +364,77 @@ public class MainActivity extends LocalizedActivity {
     }
 
     private boolean verifyLicenseToken(String token) {
-        try {
-            String[] parts = token.trim().split("\\.", -1);
-            if (parts.length != 2) return false;
-            int flags = Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING;
-            byte[] payloadBytes = Base64.decode(parts[0], flags);
-            byte[] signatureBytes = Base64.decode(parts[1], flags);
-            String payload = new String(payloadBytes, StandardCharsets.UTF_8);
-            boolean signatureValid = false;
-            for (String publicKeyB64 : new String[]{LICENSE_PUBLIC_KEY_B64, LEGACY_LICENSE_PUBLIC_KEY_B64}) {
-                try {
-                    java.security.PublicKey key = java.security.KeyFactory.getInstance("RSA").generatePublic(
-                        new java.security.spec.X509EncodedKeySpec(Base64.decode(publicKeyB64, Base64.NO_WRAP)));
-                    java.security.Signature verifier = java.security.Signature.getInstance("SHA256withRSA");
-                    verifier.initVerify(key);
-                    verifier.update(payloadBytes);
-                    if (verifier.verify(signatureBytes)) { signatureValid = true; break; }
-                } catch (Exception ignored) { }
-            }
-            if (!signatureValid) return false;
-            java.util.Map<String,String> fields = new java.util.HashMap<>();
-            for (String field : payload.split(";")) {
-                int at = field.indexOf('=');
-                if (at <= 0) return false;
-                fields.put(field.substring(0, at), field.substring(at + 1));
-            }
-            if (!"com.mohammedmustafa.almizan.bakery".equals(fields.get("app"))) return false;
-            String licensedDevice = fields.get("device");
-            // Accept the old locally stored UUID for already-issued licenses, while new orders use Android ID.
-            String legacyDevice = legacyDeviceId();
-            if (!deviceId().equals(licensedDevice) &&
-                (legacyDevice == null || !legacyDevice.equals(licensedDevice))) return false;
-            String plan = fields.get("plan");
-            if (!"monthly".equals(plan) && !"annual".equals(plan) && !"lifetime".equals(plan)) return false;
-            // New lifetime purchases are bound to the purchased app version; dated subscriptions remain version-flexible.
-            String maxVersion = fields.get("max_version");
-            // New lifetime tokens use "any". Preserve existing 2.6.15 lifetime tokens too.
-            if (!"any".equals(maxVersion) &&
-                !("lifetime".equals(plan) &&
-                    ("2.6.15".equals(maxVersion) || BuildConfig.VERSION_NAME.equals(maxVersion)))) return false;
-            long expires = Long.parseLong(fields.get("expires"));
-            if (expires == 0L) return true;
-            android.content.SharedPreferences prefs = getPreferences(0);
-            long now = System.currentTimeMillis() / 1000L;
-            long lastSeen = prefs.getLong("license_last_seen", 0L);
-            if (lastSeen > 0L && now < lastSeen - 300L) return false;
-            prefs.edit().putLong("license_last_seen", Math.max(lastSeen, now)).apply();
-            return now <= expires;
-        } catch (Exception ex) {
-            android.util.Log.w("AlMizanBakery", "Activation token rejected", ex);
-            return false;
+        return LicenseAccessGate.isTokenValid(this, token);
+    }
+
+    private void redeemShortActivationCode(String enteredCode, EditText codeField, Button activateButton, AlertDialog dialog) {
+        String normalized = enteredCode == null ? "" : enteredCode.toUpperCase(Locale.US).replaceAll("[^A-Z0-9]", "");
+        if (!normalized.matches("[A-HJ-NP-Z2-9]{12}")) {
+            codeField.setError("أدخل الرمز المختصر بالشكل XXXX-XXXX-XXXX.");
+            return;
         }
+        activateButton.setEnabled(false);
+        activateButton.setText("جارٍ التحقق…");
+        new Thread(() -> {
+            String failure = null;
+            String signedToken = null;
+            java.net.HttpURLConnection connection = null;
+            try {
+                java.net.URL url = new java.net.URL("https://al-mizan-bakery-licensing.mohammedmustafa.workers.dev/api/activate");
+                connection = (java.net.HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(12000);
+                connection.setReadTimeout(15000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                JSONObject request = new JSONObject();
+                request.put("code", normalized);
+                request.put("deviceId", deviceId());
+                request.put("appVersion", BuildConfig.VERSION_NAME);
+                byte[] body = request.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream out = connection.getOutputStream()) { out.write(body); }
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder responseText = new StringBuilder();
+                if (stream != null) {
+                    try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line; while ((line = reader.readLine()) != null) responseText.append(line);
+                    }
+                }
+                JSONObject response = new JSONObject(responseText.toString());
+                if (status < 200 || status >= 300) {
+                    String error = response.optString("error", "ACTIVATION_FAILED");
+                    if ("ACTIVATION_DEVICE_MISMATCH".equals(error)) failure = "هذا الرمز صادر لجهاز آخر. تواصل مع الدعم لتصحيح ربط الجهاز.";
+                    else if ("ACTIVATION_RATE_LIMITED".equals(error)) failure = "تجاوزت عدد المحاولات. انتظر 15 دقيقة ثم حاول مجددًا.";
+                    else failure = "الرمز غير صحيح أو استُخدم من قبل. راجع الرمز أو تواصل مع الدعم.";
+                } else {
+                    signedToken = response.optString("activationToken", "");
+                    if (signedToken.isEmpty() || !verifyLicenseToken(signedToken)) failure = "تم استلام الترخيص لكن تعذر التحقق من توقيعه أو بياناته. لم يتم تفعيل التطبيق.";
+                    else {
+                        boolean saved = getPreferences(0).edit().putString("license_token", signedToken).commit();
+                        if (!saved || !LicenseAccessGate.isAccessAllowed(MainActivity.this)) {
+                            getPreferences(0).edit().remove("license_token").commit();
+                            failure = "تعذر حفظ الترخيص والتحقق منه على هذا الجهاز. بياناتك لم تُحذف.";
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                android.util.Log.w("AlMizanBakery", "Short activation failed", ex);
+                failure = "تعذر الاتصال بخدمة التفعيل. تحقق من الإنترنت وحاول مرة أخرى.";
+            } finally { if (connection != null) connection.disconnect(); }
+            final String resultError = failure;
+            runOnUiThread(() -> {
+                activateButton.setEnabled(true);
+                activateButton.setText("تحقق وتفعيل");
+                if (resultError != null) { codeField.setError(resultError); toast(resultError); return; }
+                if (store == null) store = new Store();
+                pinAuthenticated = false;
+                paywallLocked = false;
+                dialog.dismiss();
+                toast("تم تفعيل اشتراكك بنجاح. سجّل الدخول للمتابعة.");
+                showPinGate();
+            });
+        }, "raqmoon-license-activation").start();
     }
 
     private void showActivationDialog() {
@@ -423,18 +443,15 @@ public class MainActivity extends LocalizedActivity {
         activationBox.setPadding(20, 8, 20, 8);
 
         TextView instructions = text(
-            "انسخ رمز التفعيل كاملًا كما وصلك من إدارة الميزان، من أول حرف إلى آخر حرف. " +
-            "يتكوّن الرمز من جزأين بينهما نقطة (.). يمكنك لصق الرمز بين القوسين كما وصلك؛ " +
-            "سيزيل التطبيق القوسين الخارجيين تلقائيًا. لا تنسخ رقم الطلب أو اسم الباقة، ولا تحذف النقطة أو أي جزء من الرمز.", 14);
+            "أدخل رمز التفعيل المختصر الذي وصلك من الدعم. لا تحتاج إلى نسخ أي أكواد طويلة؛ سيتحقق التطبيق من الرمز والجهاز تلقائيًا.", 14);
         activationBox.addView(instructions);
 
         EditText code = new EditText(this);
-        code.setHint("الصق رمز التفعيل كاملًا هنا");
-        code.setMinLines(3);
-        code.setMaxLines(6);
-        code.setGravity(Gravity.TOP | Gravity.START);
+        code.setHint("XXXX-XXXX-XXXX");
+        code.setSingleLine(true);
         code.setTextDirection(View.TEXT_DIRECTION_LTR);
-        code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        code.setLetterSpacing(0.12f);
+        code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         activationBox.addView(code);
 
         Button paste = button("لصق الرمز من الحافظة");
@@ -473,7 +490,7 @@ public class MainActivity extends LocalizedActivity {
         title.setGravity(Gravity.CENTER);
         header.addView(title);
 
-        Button activate = button("تفعيل");
+        Button activate = button("تحقق وتفعيل");
         activate.setAllCaps(false);
         LinearLayout.LayoutParams activateParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -498,20 +515,25 @@ public class MainActivity extends LocalizedActivity {
                 token = token.substring(1, token.length() - 1).trim();
             }
             token = token.replaceAll("\\s+", "");
-            if (!verifyLicenseToken(token)) {
-                code.setError("الرمز غير صحيح أو غير مكتمل أو لا يخص هذا الجهاز أو انتهت صلاحيته. انسخه كاملًا دون تعديل.");
+            if (!token.contains(".")) {
+                redeemShortActivationCode(token, code, activate, dialog);
                 return;
             }
-            getPreferences(0).edit().putString("license_token", token).apply();
-            if (!LicenseAccessGate.isAccessAllowed(MainActivity.this)) {
-                code.setError("تعذر التحقق من الترخيص على هذا الجهاز. تواصل مع الدعم دون حذف بياناتك.");
+            if (!verifyLicenseToken(token)) {
+                code.setError("الرمز غير صحيح أو لا يخص هذا الجهاز أو انتهت صلاحيته.");
+                return;
+            }
+            if (!getPreferences(0).edit().putString("license_token", token).commit() ||
+                !LicenseAccessGate.isAccessAllowed(MainActivity.this)) {
+                getPreferences(0).edit().remove("license_token").commit();
+                code.setError("تعذر التحقق من الترخيص. بياناتك محفوظة؛ تواصل مع الدعم.");
                 return;
             }
             if (store == null) store = new Store();
             pinAuthenticated = false;
             paywallLocked = false;
             dialog.dismiss();
-            toast("تم تفعيل الاشتراك والتحقق من الرمز. سجّل الدخول للمتابعة.");
+            toast("تم تفعيل الاشتراك بنجاح. سجّل الدخول للمتابعة.");
             showPinGate();
         });
 
