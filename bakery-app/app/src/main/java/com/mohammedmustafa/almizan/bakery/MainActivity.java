@@ -404,6 +404,7 @@ public class MainActivity extends LocalizedActivity {
                 JSONObject response = new JSONObject(responseText.toString());
                 if (status < 200 || status >= 300) {
                     String error = response.optString("error", "ACTIVATION_FAILED");
+                    if ("ACTIVATION_CODE_EXPIRED".equals(error)) failure = "انتهت صلاحية هذا الرمز. تواصل مع الدعم لإصدار رمز جديد.";
                     if ("ACTIVATION_DEVICE_MISMATCH".equals(error)) failure = "هذا الرمز صادر لجهاز آخر. تواصل مع الدعم لتصحيح ربط الجهاز.";
                     else if ("ACTIVATION_RATE_LIMITED".equals(error)) failure = "تجاوزت عدد المحاولات. انتظر 15 دقيقة ثم حاول مجددًا.";
                     else failure = "الرمز غير صحيح أو استُخدم من قبل. راجع الرمز أو تواصل مع الدعم.";
