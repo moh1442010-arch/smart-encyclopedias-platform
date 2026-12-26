@@ -648,9 +648,19 @@ async function handle(request, env) {
     const order = await env.DB.prepare("SELECT id,status,device_id,plan,activation_token,token_expires,app_version FROM license_orders WHERE id=?").bind(tokenMatch[1]).first();
     if (!order) return json({ error: "ORDER_NOT_FOUND" }, 404);
     if (order.status !== "approved" || !order.activation_token) return json({ error: "LICENSE_NOT_ISSUED" }, 409);
-    const activationCode = await issueShortActivationCode(env, order, order.activation_token, order.token_expires);
-    await audit(env, order.id, "short_activation_code_reissued", "admin", note);
-    return json({ orderId: order.id, activationCode, expiresAt: order.token_expires, appVersion: order.app_version });
+    let refreshed;
+    try { refreshed = await issueToken(env, order.device_id, order.plan, order.app_version); }
+    catch (e) {
+      const code = String(e && e.message || e);
+      const allowedCodes = ["LICENSE_SIGNING_NOT_CONFIGURED", "LICENSE_PUBLIC_KEY_MISMATCH", "LICENSE_KEY_PAIR_MISMATCH", "LICENSE_PRIVATE_KEY_INVALID", "LICENSE_PUBLIC_KEY_INVALID"];
+      return json({ error: allowedCodes.includes(code) ? code : "LICENSE_SIGNING_INTERNAL_ERROR" }, 503);
+    }
+    const saved = await env.DB.prepare("UPDATE license_orders SET activation_token=?,token_expires=?,updated_at=? WHERE id=? AND status='approved'")
+      .bind(refreshed.token, refreshed.expires, new Date().toISOString(), order.id).run();
+    if (!saved.meta || saved.meta.changes !== 1) return json({ error: "ORDER_STATE_CHANGED" }, 409);
+    const activationCode = await issueShortActivationCode(env, order, refreshed.token, refreshed.expires);
+    await audit(env, order.id, "short_activation_code_reissued", "admin", note + ";signed_token_refreshed=true");
+    return json({ orderId: order.id, activationCode, expiresAt: refreshed.expires, appVersion: refreshed.appVersion });
   }
 
   return json({ error: "NOT_FOUND" }, 404);
