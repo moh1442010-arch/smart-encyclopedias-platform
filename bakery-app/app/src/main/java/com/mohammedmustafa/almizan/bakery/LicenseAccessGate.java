@@ -102,6 +102,8 @@ public final class LicenseAccessGate {
             return now<=expires;
         } catch(Exception ex) { return false; }
     }
+    /** Single canonical token verifier shared by activation UI and every protected screen. */
+    public static boolean isTokenValid(Context c, String token) { return token != null && validToken(c, token); }
     public static boolean isAccessAllowed(Context c) {
         SharedPreferences p=prefs(c);
         String token=p.getString("license_token",null);
