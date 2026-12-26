@@ -59,7 +59,7 @@ jobs:
           db = sqlite3.connect(":memory:")
           db.executescript(Path("licensing/schema.sql").read_text(encoding="utf-8"))
           tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-          required = {"license_orders", "license_audit", "license_order_rate_limits", "admin_activity"}
+          required = {"license_orders", "license_audit", "license_order_rate_limits", "admin_activity", "license_activation_codes", "license_activation_rate_limits"}
           missing = required - tables
           assert not missing, f"Missing licensing tables: {sorted(missing)}"
           print("PASS: licensing D1 schema is syntactically valid and required tables exist.")
