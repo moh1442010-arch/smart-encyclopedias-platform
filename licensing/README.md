@@ -12,7 +12,7 @@
 
 ## Five workstreams required before release
 
-1. Live licensing and activation — health, admin configuration, signing-pair diagnostics, 2.8.1 and 2.8.1 compatibility, pending order creation, authenticated review, token issuance only after verified payment, app-side signature/device/version/expiry checks.
+1. Live licensing and activation — health, admin configuration, signing-pair diagnostics, 2.8.3 and 2.8.1 compatibility, pending order creation, authenticated review, token issuance only after verified payment, app-side signature/device/version/expiry checks.
 2. Independent data and migration — independent bakery/factory data, party masters, ledgers, exports, restores, and migration tests. Licensing data must not be coupled to operational bakery/factory databases.
 3. Accounting integrity — operational source documents post idempotently to each system's own balanced ledger; sales, returns, inventory consumption, spoilage, payroll, expenses and cash collection reconcile without double counting.
 4. Security, identity and localization — salted PIN hash, rate limiting and safe recovery; independent bakery/factory names; Arabic and English across all screens, receipts, reports and offline guide.
