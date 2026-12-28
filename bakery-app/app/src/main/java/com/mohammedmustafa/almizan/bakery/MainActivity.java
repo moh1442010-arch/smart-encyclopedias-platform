@@ -549,24 +549,6 @@ public class MainActivity extends LocalizedActivity {
         dialog.show();
     }
 
-    private boolean trialExpired() {
-        android.content.SharedPreferences prefs = getPreferences(0);
-        long now = System.currentTimeMillis();
-        long start = prefs.getLong("trial_start", 0L);
-        long lastSeen = prefs.getLong("trial_last_seen", 0L);
-        if (start <= 0L) {
-            prefs.edit().putLong("trial_start", now).putLong("trial_last_seen", now).apply();
-            return false;
-        }
-        // Prevent a backwards device-clock change from silently extending the offline trial.
-        if (lastSeen > 0L && now < lastSeen - 300000L) {
-            prefs.edit().putBoolean("trial_clock_rollback_detected", true).apply();
-        }
-        if (prefs.getBoolean("trial_clock_rollback_detected", false)) return true;
-        prefs.edit().putLong("trial_last_seen", Math.max(lastSeen, now)).apply();
-        return now - start >= 7L * 24L * 60L * 60L * 1000L;
-    }
-
     private GradientDrawable rounded(int color, float radiusDp) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
@@ -806,21 +788,6 @@ public class MainActivity extends LocalizedActivity {
         base("🥖 رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + "");
         TextView intro = text("منظومة يومية متكاملة للمخبز — من رصيد الدقيق إلى الإنتاج والتحصيل وهامش الربح.",16);
         content.addView(intro);
-        if (!hasActiveLicense()) {
-            long daysLeft = trialDaysRemaining();
-            TextView trialNotice = text(
-                daysLeft > 0
-                    ? "التجربة المجانية مفعّلة — متبقٍ " + daysLeft + " يوم. بعد إكمال 7 أيام ستظهر شاشة الاشتراك، وتبقى بياناتك محفوظة دون حذف."
-                    : "انتهت التجربة المجانية. يلزم تفعيل باقة للوصول إلى الدفاتر. بياناتك المحلية لا تُحذف.",
-                15);
-            trialNotice.setTextColor(NAVY);
-            trialNotice.setPadding(12, 12, 12, 12);
-            trialNotice.setBackground(rounded(0xFFFFF3CD, 10));
-            content.addView(trialNotice);
-            Button plans = button("عرض الباقات والاشتراك");
-            plans.setOnClickListener(v -> showPaywall());
-            content.addView(plans);
-        }
         addBakeryHero();
         Button profile=button("🏷️ بيانات المنشأة: "+businessName());profile.setOnClickListener(v->editBusinessName());content.addView(profile);
         content.addView(text("المستخدم الحالي: "+EnterpriseSession.requireUsername(),14));
@@ -835,6 +802,18 @@ public class MainActivity extends LocalizedActivity {
             Button employees=button("👥 إدارة حسابات الموظفين والأدوار");
             employees.setOnClickListener(v->startActivity(new Intent(MainActivity.this,EmployeeAccountsActivity.class)));
             content.addView(employees);
+        }
+        if ("owner".equalsIgnoreCase(EnterpriseSession.requireUsername())) {
+            Button licenseAdmin = button("🛡️ إدارة تراخيص تطبيقات العملاء");
+            licenseAdmin.setOnClickListener(v -> {
+                Intent portal = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://al-mizan-bakery-licensing.mohammedmustafa.workers.dev/admin/login"));
+                try { startActivity(portal); }
+                catch (android.content.ActivityNotFoundException ex) {
+                    toast("تعذر فتح متصفح الإنترنت. تحقق من تثبيت متصفح على الجهاز.");
+                }
+            });
+            content.addView(licenseAdmin);
         }
         Button printer=button("🖨️ إعداد الطابعة والطباعة");printer.setOnClickListener(v->showPrinterSettings());content.addView(printer);
         Button printDaily=button("🖨️ طباعة شغل اليوم");printDaily.setOnClickListener(v->printDailyWork());content.addView(printDaily);
@@ -895,11 +874,11 @@ public class MainActivity extends LocalizedActivity {
         sub.setTextColor(Color.rgb(239,229,195));
         hero.addView(sub);
 
-        TextView trial = text(hasActiveLicense()
-            ? "✓ الترخيص مفعّل على هذا الجهاز"
-            : "🎁 التجربة المجانية: " + trialDaysRemaining() + " يوم متبقٍ — البيانات محفوظة محليًا",12);
-        trial.setTextColor(Color.WHITE);
-        hero.addView(trial);
+        TextView licenseStatus = text(hasActiveLicense()
+            ? "✓ الترخيص التجاري مفعّل على هذا الجهاز"
+            : "مساحة العمل المحلية متاحة دون قفل تجريبي",12);
+        licenseStatus.setTextColor(Color.WHITE);
+        hero.addView(licenseStatus);
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -2287,31 +2266,19 @@ public class MainActivity extends LocalizedActivity {
             .setNeutralButton("فتح الدليل",(d,w)->showGuide()).show();
     }
 
-    private long trialDaysRemaining() {
-        long start = getPreferences(0).getLong("trial_start", 0L);
-        if (start == 0L) return 7L;
-        long duration = 7L * 24L * 60L * 60L * 1000L;
-        long remaining = duration - Math.max(0L, System.currentTimeMillis() - start);
-        if (remaining <= 0L) return 0L;
-        return (remaining + 24L * 60L * 60L * 1000L - 1L) / (24L * 60L * 60L * 1000L);
-    }
-
     private void showPaywall() {
-        // Keep backup and restore available after trial expiry; operational screens remain gated.
+        // Licensing is an optional commercial workflow; it never blocks local accounting access.
         if (store == null) {
             try { store = new Store(); }
-            catch (RuntimeException ex) { android.util.Log.e("AlMizanBakery","Backup database unavailable on paywall",ex); }
+            catch (RuntimeException ex) { android.util.Log.e("AlMizanBakery","Database unavailable in licensing center",ex); }
         }
-        base("🔐 اشتراك رقمون حسابات المخابز");
+        base("🔐 تراخيص واشتراكات رقمون");
         boolean licensed = hasActiveLicense();
-        boolean expired = !LicenseAccessGate.isAccessAllowed(this);
-        paywallLocked = expired;
-        String trialMessage = licensed
-            ? "اشتراكك مفعّل على هذا الجهاز. يمكنك متابعة الدفاتر أو طلب تجديد الباقة عند الحاجة."
-            : expired
-                ? "انتهت فترة التجربة المجانية (7 أيام)، وتم إيقاف الوصول إلى الدفاتر حتى التفعيل. بياناتك المحلية محفوظة ولن تُحذف. اختر الباقة وحوّل المبلغ عبر بنكك ثم أرسل الإيصال عبر واتساب لطلب التفعيل."
-                : "أهلًا بك في رقمون حسابات المخابز. بقي نحو " + trialDaysRemaining() + " يومًا من التجربة المجانية. يمكنك اختيار باقة مسبقًا؛ ستظل بياناتك محفوظة على الهاتف.";
-        content.addView(text(trialMessage,16));
+        paywallLocked = false;
+        String licenseMessage = licensed
+            ? "الترخيص التجاري مفعّل على هذا الجهاز. يمكنك متابعة الدفاتر أو إدارة التجديد."
+            : "يمكنك استخدام الدفاتر المحلية دون حد زمني. من هنا يمكنك طلب ترخيص تجاري أو إدخال رمز تفعيل مختصر.";
+        content.addView(text(licenseMessage,16));
         content.addView(text("الاشتراك الشهري — 55,000 جنيه سوداني",18));
         Button monthly=button("اختيار الباقة الشهرية");
         monthly.setOnClickListener(v->requestActivation("شهرية","55,000 جنيه سوداني"));

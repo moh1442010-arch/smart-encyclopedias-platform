@@ -1,5 +1,5 @@
-name: Build Al-Mizan Bakery 2.8.1 Device-Review APK (no commercial release)
-# Re-run the signed 2.8.1 device-review build after the activation portal repair.
+name: Build RAQMOON Bakery 2.8.3 Device-Review APK (no commercial release)
+# Re-run the signed 2.8.3 device-review build after the activation portal repair.
 
 on:
   workflow_dispatch:
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   build:
     # Only the dedicated device-review branch may build an APK; this workflow never publishes a commercial release.
-    if: github.ref == 'refs/heads/review/bakery-2.8.1-device-acceptance' || github.ref == 'refs/heads/feature/bakery-2.8.3-bilingual-ui' || github.ref == 'refs/heads/feature/bakery-atomic-sales-distribution-ledger' || github.ref == 'refs/heads/feature/short-license-activation' || github.event.pull_request.head.ref == 'feature/short-license-activation' || github.event.pull_request.head.ref == 'review/bakery-2.8.1-device-acceptance' || github.event.pull_request.head.ref == 'feature/bakery-2.8.3-bilingual-ui' || github.event.pull_request.head.ref == 'feature/bakery-atomic-sales-distribution-ledger' || github.ref == 'refs/heads/feature/short-license-activation' || github.event.pull_request.head.ref == 'feature/short-license-activation'
+    if: github.ref == 'refs/heads/review/bakery-2.8.3-device-acceptance' || github.ref == 'refs/heads/feature/bakery-2.8.3-bilingual-ui' || github.ref == 'refs/heads/feature/bakery-atomic-sales-distribution-ledger' || github.ref == 'refs/heads/feature/raqmoon-2.8.3-admin-review' || github.ref == 'refs/heads/feature/short-license-activation' || github.event.pull_request.head.ref == 'feature/short-license-activation' || github.event.pull_request.head.ref == 'review/bakery-2.8.3-device-acceptance' || github.event.pull_request.head.ref == 'feature/bakery-2.8.3-bilingual-ui' || github.event.pull_request.head.ref == 'feature/bakery-atomic-sales-distribution-ledger' || github.event.pull_request.head.ref == 'feature/raqmoon-2.8.3-admin-review' || github.ref == 'refs/heads/feature/short-license-activation' || github.event.pull_request.head.ref == 'feature/short-license-activation'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -72,16 +72,16 @@ jobs:
           const appKey = appMain.match(/LICENSE_PUBLIC_KEY_B64 = "([^"]+)"/)?.[1];
           const workerKey = worker.match(/EXPECTED_APP_PUBLIC_KEY_DER_B64 = "([^"]+)"/)?.[1];
           if (!appKey || appKey !== workerKey) throw new Error("Worker signing public key does not match Android app.");
-          if (!workerConfig.includes('APP_VERSION = "2.8.1"')) throw new Error("Worker APP_VERSION must be 2.8.1.");
-          if (!workerConfig.includes('PREVIOUS_APP_VERSION = "2.8.0"')) throw new Error("Worker must preserve support for existing 2.8.0 customers.");
+          if (!workerConfig.includes('APP_VERSION = "2.8.3"')) throw new Error("Worker APP_VERSION must be 2.8.3.");
+          if (!workerConfig.includes('PREVIOUS_APP_VERSION = "2.8.1"')) throw new Error("Worker must preserve support for existing 2.8.1 customers.");
           const expected = {
             applicationId: "com.mohammedmustafa.almizan.bakery",
-            versionName: "2.8.1"
+            versionName: "2.8.3"
           };
           for (const [key, value] of Object.entries(expected)) {
             if (!gradle.includes(`${key} '${value}'`)) throw new Error(`Release identity mismatch: ${key}`);
           }
-          if (!gradle.includes("versionCode 280002")) throw new Error("Release identity mismatch: versionCode");
+          if (!gradle.includes("versionCode 280003")) throw new Error("Release identity mismatch: versionCode");
           for (const price of ["55,000 جنيه سوداني", "550,000 جنيه سوداني", "1,050,000 جنيه سوداني"]) {
             if (!app.includes(price)) throw new Error(`App is missing approved price: ${price}`);
           }
@@ -185,8 +185,10 @@ jobs:
           grep -Fq 'MIZANBK1' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PortableBackupCrypto.java
           grep -Fq 'encryptsAndDecryptsPortableBackup' bakery-app/app/src/test/java/com/mohammedmustafa/almizan/bakery/PortableBackupCryptoTest.java
           grep -Fq 'كل نسخة تخص نظاماً واحداً فقط' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
-          grep -Fq '7L * 24L * 60L * 60L * 1000L' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
-          grep -Fq '27. التجربة المجانية والاشتراك' bakery-app/app/src/main/assets/bakery-guide.html
+          grep -Fq 'public static boolean isAccessAllowed(Context c)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/LicenseAccessGate.java
+          grep -Fq 'return true;' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/LicenseAccessGate.java
+          ! grep -Fq '7L * 24L * 60L * 60L * 1000L' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
+          grep -Fq '27. التراخيص والاستخدام دون قفل تجريبي' bakery-app/app/src/main/assets/bakery-guide.html
           grep -Fq '28. حالة حماية قاعدة البيانات' bakery-app/app/src/main/assets/bakery-guide.html
           grep -Fq 'minSdk 29' bakery-app/app/build.gradle
           grep -Fq 'targetSdk 35' bakery-app/app/build.gradle
@@ -237,7 +239,7 @@ jobs:
       - name: Upload internal debug build (not for distribution)
         uses: actions/upload-artifact@v4
         with:
-          name: al-mizan-bakery-2.8.1-debug-internal
+          name: al-mizan-bakery-2.8.3-debug-internal
           path: bakery-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -262,24 +264,24 @@ jobs:
           apk="app/build/outputs/apk/release/app-release-unsigned.apk"
           test -s "$apk"
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
-          "$build_tools/zipalign" -f -v 4 "$apk" release/AlMizan-Bakery-2.8.1-aligned.apk
-          "$build_tools/apksigner" sign --ks signing/release.jks --ks-key-alias "$alias" --ks-pass "pass:$KEYSTORE_PASSWORD" --key-pass "pass:$KEYSTORE_PASSWORD" --out release/AlMizan-Bakery-2.8.1-review.apk release/AlMizan-Bakery-2.8.1-aligned.apk
-          "$build_tools/apksigner" verify --verbose --print-certs release/AlMizan-Bakery-2.8.1-review.apk | tee release/SIGNING-CERTIFICATE.txt
+          "$build_tools/zipalign" -f -v 4 "$apk" release/AlMizan-Bakery-2.8.3-aligned.apk
+          "$build_tools/apksigner" sign --ks signing/release.jks --ks-key-alias "$alias" --ks-pass "pass:$KEYSTORE_PASSWORD" --key-pass "pass:$KEYSTORE_PASSWORD" --out release/AlMizan-Bakery-2.8.3-review.apk release/AlMizan-Bakery-2.8.3-aligned.apk
+          "$build_tools/apksigner" verify --verbose --print-certs release/AlMizan-Bakery-2.8.3-review.apk | tee release/SIGNING-CERTIFICATE.txt
           cert_sha="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' release/SIGNING-CERTIFICATE.txt | tr -d ':[:space:]')"
           expected="159f40945e9afbba77bb58ffbbcc0c73bf247a6f4e630463b8c1fe5ec60b0279"
           test "$cert_sha" = "$expected" || { echo "::error::Signing certificate fingerprint mismatch; do not distribute this APK"; exit 1; }
-          badging="$("$build_tools/aapt" dump badging release/AlMizan-Bakery-2.8.1-review.apk)"
-          echo "$badging" | grep -F "package: name='com.mohammedmustafa.almizan.bakery' versionCode='280002' versionName='2.8.1'"
+          badging="$("$build_tools/aapt" dump badging release/AlMizan-Bakery-2.8.3-review.apk)"
+          echo "$badging" | grep -F "package: name='com.mohammedmustafa.almizan.bakery' versionCode='280003' versionName='2.8.3'"
           echo "$badging" | grep -F "application-label:'رقمون حسابات المخابز'"
-          sha256sum release/AlMizan-Bakery-2.8.1-review.apk > release/SHA256SUMS.txt
-          rm -f release/AlMizan-Bakery-2.8.1-aligned.apk signing/release.jks
+          sha256sum release/AlMizan-Bakery-2.8.3-review.apk > release/SHA256SUMS.txt
+          rm -f release/AlMizan-Bakery-2.8.3-aligned.apk signing/release.jks
 
       - name: Upload signed review APK and verification records
         uses: actions/upload-artifact@v4
         with:
-          name: al-mizan-bakery-2.8.1-signed-review
+          name: al-mizan-bakery-2.8.3-signed-review
           path: |
-            bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
+            bakery-app/release/AlMizan-Bakery-2.8.3-review.apk
             bakery-app/release/SHA256SUMS.txt
             bakery-app/release/SIGNING-CERTIFICATE.txt
           if-no-files-found: error
@@ -311,12 +313,12 @@ jobs:
             # Instrumentation uses the debug-signed target. Remove it before installing the release-signed APK.
             adb uninstall com.mohammedmustafa.almizan.bakery
             if adb shell pm path com.mohammedmustafa.almizan.bakery | grep -q ".apk"; then echo "Debug-signed package is still installed; refusing a mismatched-signature update."; exit 1; fi
-            adb install bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
+            adb install bakery-app/release/AlMizan-Bakery-2.8.3-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
             sleep 8
             if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|Process: com.mohammedmustafa.almizan.bakery'; then echo "Application crash detected"; exit 1; fi
-            adb shell dumpsys package com.mohammedmustafa.almizan.bakery | grep -F "versionName=2.8.1"
+            adb shell dumpsys package com.mohammedmustafa.almizan.bakery | grep -F "versionName=2.8.3"
 
       - name: Smoke test signed APK on modern Android API 35
         # The hosted API 35 emulator intermittently loses Android system services after boot
@@ -351,9 +353,9 @@ jobs:
             # Instrumentation uses the debug-signed target. Remove it before installing the release-signed APK.
             adb uninstall com.mohammedmustafa.almizan.bakery
             if adb shell pm path com.mohammedmustafa.almizan.bakery | grep -q ".apk"; then echo "Debug-signed package is still installed; refusing a mismatched-signature update."; exit 1; fi
-            adb install bakery-app/release/AlMizan-Bakery-2.8.1-review.apk
+            adb install bakery-app/release/AlMizan-Bakery-2.8.3-review.apk
             adb logcat -c
             adb shell monkey -p com.mohammedmustafa.almizan.bakery 1
             sleep 8
             if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|Process: com.mohammedmustafa.almizan.bakery'; then echo "Application crash detected"; exit 1; fi
-            adb shell dumpsys package com.mohammedmustafa.almizan.bakery | grep -F "versionName=2.8.1"
+            adb shell dumpsys package com.mohammedmustafa.almizan.bakery | grep -F "versionName=2.8.3"
