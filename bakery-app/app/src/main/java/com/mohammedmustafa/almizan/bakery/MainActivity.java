@@ -806,21 +806,6 @@ public class MainActivity extends LocalizedActivity {
         base("🥖 رقمون حسابات المخابز " + BuildConfig.VERSION_NAME + "");
         TextView intro = text("منظومة يومية متكاملة للمخبز — من رصيد الدقيق إلى الإنتاج والتحصيل وهامش الربح.",16);
         content.addView(intro);
-        if (!hasActiveLicense()) {
-            long daysLeft = trialDaysRemaining();
-            TextView trialNotice = text(
-                daysLeft > 0
-                    ? "التجربة المجانية مفعّلة — متبقٍ " + daysLeft + " يوم. بعد إكمال 7 أيام ستظهر شاشة الاشتراك، وتبقى بياناتك محفوظة دون حذف."
-                    : "انتهت التجربة المجانية. يلزم تفعيل باقة للوصول إلى الدفاتر. بياناتك المحلية لا تُحذف.",
-                15);
-            trialNotice.setTextColor(NAVY);
-            trialNotice.setPadding(12, 12, 12, 12);
-            trialNotice.setBackground(rounded(0xFFFFF3CD, 10));
-            content.addView(trialNotice);
-            Button plans = button("عرض الباقات والاشتراك");
-            plans.setOnClickListener(v -> showPaywall());
-            content.addView(plans);
-        }
         addBakeryHero();
         Button profile=button("🏷️ بيانات المنشأة: "+businessName());profile.setOnClickListener(v->editBusinessName());content.addView(profile);
         content.addView(text("المستخدم الحالي: "+EnterpriseSession.requireUsername(),14));
@@ -835,6 +820,18 @@ public class MainActivity extends LocalizedActivity {
             Button employees=button("👥 إدارة حسابات الموظفين والأدوار");
             employees.setOnClickListener(v->startActivity(new Intent(MainActivity.this,EmployeeAccountsActivity.class)));
             content.addView(employees);
+        }
+        if ("owner".equalsIgnoreCase(EnterpriseSession.requireUsername())) {
+            Button licenseAdmin = button("🛡️ إدارة تراخيص تطبيقات العملاء");
+            licenseAdmin.setOnClickListener(v -> {
+                Intent portal = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://al-mizan-bakery-licensing.mohammedmustafa.workers.dev/admin/login"));
+                try { startActivity(portal); }
+                catch (android.content.ActivityNotFoundException ex) {
+                    toast("تعذر فتح متصفح الإنترنت. تحقق من تثبيت متصفح على الجهاز.");
+                }
+            });
+            content.addView(licenseAdmin);
         }
         Button printer=button("🖨️ إعداد الطابعة والطباعة");printer.setOnClickListener(v->showPrinterSettings());content.addView(printer);
         Button printDaily=button("🖨️ طباعة شغل اليوم");printDaily.setOnClickListener(v->printDailyWork());content.addView(printDaily);
@@ -895,11 +892,11 @@ public class MainActivity extends LocalizedActivity {
         sub.setTextColor(Color.rgb(239,229,195));
         hero.addView(sub);
 
-        TextView trial = text(hasActiveLicense()
-            ? "✓ الترخيص مفعّل على هذا الجهاز"
-            : "🎁 التجربة المجانية: " + trialDaysRemaining() + " يوم متبقٍ — البيانات محفوظة محليًا",12);
-        trial.setTextColor(Color.WHITE);
-        hero.addView(trial);
+        TextView licenseStatus = text(hasActiveLicense()
+            ? "✓ الترخيص التجاري مفعّل على هذا الجهاز"
+            : "مساحة العمل المحلية متاحة دون قفل تجريبي",12);
+        licenseStatus.setTextColor(Color.WHITE);
+        hero.addView(licenseStatus);
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
