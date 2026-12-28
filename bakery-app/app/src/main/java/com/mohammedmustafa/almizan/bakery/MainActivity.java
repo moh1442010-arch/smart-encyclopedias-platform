@@ -2284,31 +2284,19 @@ public class MainActivity extends LocalizedActivity {
             .setNeutralButton("فتح الدليل",(d,w)->showGuide()).show();
     }
 
-    private long trialDaysRemaining() {
-        long start = getPreferences(0).getLong("trial_start", 0L);
-        if (start == 0L) return 7L;
-        long duration = 7L * 24L * 60L * 60L * 1000L;
-        long remaining = duration - Math.max(0L, System.currentTimeMillis() - start);
-        if (remaining <= 0L) return 0L;
-        return (remaining + 24L * 60L * 60L * 1000L - 1L) / (24L * 60L * 60L * 1000L);
-    }
-
     private void showPaywall() {
-        // Keep backup and restore available after trial expiry; operational screens remain gated.
+        // Licensing is an optional commercial workflow; it never blocks local accounting access.
         if (store == null) {
             try { store = new Store(); }
-            catch (RuntimeException ex) { android.util.Log.e("AlMizanBakery","Backup database unavailable on paywall",ex); }
+            catch (RuntimeException ex) { android.util.Log.e("AlMizanBakery","Database unavailable in licensing center",ex); }
         }
-        base("🔐 اشتراك رقمون حسابات المخابز");
+        base("🔐 تراخيص واشتراكات رقمون");
         boolean licensed = hasActiveLicense();
-        boolean expired = !LicenseAccessGate.isAccessAllowed(this);
-        paywallLocked = expired;
-        String trialMessage = licensed
-            ? "اشتراكك مفعّل على هذا الجهاز. يمكنك متابعة الدفاتر أو طلب تجديد الباقة عند الحاجة."
-            : expired
-                ? "انتهت فترة التجربة المجانية (7 أيام)، وتم إيقاف الوصول إلى الدفاتر حتى التفعيل. بياناتك المحلية محفوظة ولن تُحذف. اختر الباقة وحوّل المبلغ عبر بنكك ثم أرسل الإيصال عبر واتساب لطلب التفعيل."
-                : "أهلًا بك في رقمون حسابات المخابز. بقي نحو " + trialDaysRemaining() + " يومًا من التجربة المجانية. يمكنك اختيار باقة مسبقًا؛ ستظل بياناتك محفوظة على الهاتف.";
-        content.addView(text(trialMessage,16));
+        paywallLocked = false;
+        String licenseMessage = licensed
+            ? "الترخيص التجاري مفعّل على هذا الجهاز. يمكنك متابعة الدفاتر أو إدارة التجديد."
+            : "يمكنك استخدام الدفاتر المحلية دون حد زمني. من هنا يمكنك طلب ترخيص تجاري أو إدخال رمز تفعيل مختصر.";
+        content.addView(text(licenseMessage,16));
         content.addView(text("الاشتراك الشهري — 55,000 جنيه سوداني",18));
         Button monthly=button("اختيار الباقة الشهرية");
         monthly.setOnClickListener(v->requestActivation("شهرية","55,000 جنيه سوداني"));
