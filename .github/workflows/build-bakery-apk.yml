@@ -185,8 +185,10 @@ jobs:
           grep -Fq 'MIZANBK1' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/PortableBackupCrypto.java
           grep -Fq 'encryptsAndDecryptsPortableBackup' bakery-app/app/src/test/java/com/mohammedmustafa/almizan/bakery/PortableBackupCryptoTest.java
           grep -Fq 'كل نسخة تخص نظاماً واحداً فقط' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
-          grep -Fq '7L * 24L * 60L * 60L * 1000L' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
-          grep -Fq '27. التجربة المجانية والاشتراك' bakery-app/app/src/main/assets/bakery-guide.html
+          grep -Fq 'public static boolean isAccessAllowed(Context c)' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/LicenseAccessGate.java
+          grep -Fq 'return true;' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/LicenseAccessGate.java
+          ! grep -Fq '7L * 24L * 60L * 60L * 1000L' bakery-app/app/src/main/java/com/mohammedmustafa/almizan/bakery/MainActivity.java
+          grep -Fq '27. التراخيص والاستخدام دون قفل تجريبي' bakery-app/app/src/main/assets/bakery-guide.html
           grep -Fq '28. حالة حماية قاعدة البيانات' bakery-app/app/src/main/assets/bakery-guide.html
           grep -Fq 'minSdk 29' bakery-app/app/build.gradle
           grep -Fq 'targetSdk 35' bakery-app/app/build.gradle
