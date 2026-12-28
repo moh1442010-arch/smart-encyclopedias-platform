@@ -64,22 +64,22 @@ public class LicenseAccessGateTest {
         assertTrue("Valid trial must remain available before the seven-day limit",LicenseAccessGate.isAccessAllowed(context));
     }
 
-    @Test public void migratesExpiredLegacyGateStateWithoutRestartingTrial() {
+    @Test public void ignoresExpiredLegacyGateState() {
         long started=System.currentTimeMillis()-9L*24L*60L*60L*1000L;
         long seen=System.currentTimeMillis();
         legacy.edit().putLong("trial_start",started).putLong("trial_last_seen",seen).commit();
         assertTrue("Legacy expired trial state must not lock the local workspace",LicenseAccessGate.isAccessAllowed(context));
-        assertEquals(started,canonical.getLong("trial_start",0L));
+        assertEquals("Legacy metadata is not rewritten",0L,canonical.getLong("trial_start",0L));
     }
 
-    @Test public void choosesEarliestTrialStartAcrossHistoricalStores() {
+    @Test public void historicalTrialTimestampsDoNotAffectAccess() {
         long now=System.currentTimeMillis();
         long earlier=now-9L*24L*60L*60L*1000L;
         long later=now-2L*24L*60L*60L*1000L;
         canonical.edit().putLong("trial_start",later).putLong("trial_last_seen",now).commit();
         legacy.edit().putLong("trial_start",earlier).putLong("trial_last_seen",now).commit();
         assertTrue("Historical trial timestamps must not lock the local workspace",LicenseAccessGate.isAccessAllowed(context));
-        assertEquals(earlier,canonical.getLong("trial_start",0L));
+        assertEquals("Canonical historical timestamp remains unchanged",later,canonical.getLong("trial_start",0L));
     }
     @Test public void expiredOrMalformedLicenseTokenCannotStartFreshTrial() {
         canonical.edit().clear().putString("license_token","invalid.expired.token").commit();
