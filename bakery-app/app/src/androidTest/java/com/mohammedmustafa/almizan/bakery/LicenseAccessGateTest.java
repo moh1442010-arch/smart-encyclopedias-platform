@@ -56,7 +56,7 @@ public class LicenseAccessGateTest {
         assertTrue("Expired trial must not lock the local accounting workspace",LicenseAccessGate.isAccessAllowed(context));
     }
 
-    @Test public void activeTrialRemainsAvailableBeforeSevenDays() {
+    @Test public void localWorkspaceAccessDoesNotDependOnTrialState() {
         long now=System.currentTimeMillis();
         canonical.edit().putLong("trial_start",now-6L*24L*60L*60L*1000L)
             .putLong("trial_last_seen",now).remove("license_token")
