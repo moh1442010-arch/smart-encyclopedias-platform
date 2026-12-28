@@ -104,22 +104,11 @@ public final class LicenseAccessGate {
     }
     /** Single canonical token verifier shared by activation UI and every protected screen. */
     public static boolean isTokenValid(Context c, String token) { return token != null && validToken(c, token); }
+    /**
+     * Operational access is no longer time-limited. Commercial entitlement verification
+     * remains available through isTokenValid() and the licensing center, but an expired
+     * seven-day trial must never lock the local accounting workspace or its stored data.
+     */
     public static boolean isAccessAllowed(Context c) {
-        SharedPreferences p=prefs(c);
-        String token=p.getString("license_token",null);
-        if(token!=null&&validToken(c,token))return true;
-        long now=System.currentTimeMillis();
-        long start=p.getLong("trial_start",0L);
-        long seen=p.getLong("trial_last_seen",0L);
-        // A previously issued but now invalid/expired token must never bootstrap a fresh trial.
-        if(start<=0L) {
-            if(token!=null&&!token.trim().isEmpty())return false;
-            p.edit().putLong("trial_start",now).putLong("trial_last_seen",now).apply();
-            return true;
-        }
-        if(seen>0L&&now<seen-300000L)p.edit().putBoolean("trial_clock_rollback_detected",true).apply();
-        if(p.getBoolean("trial_clock_rollback_detected",false))return false;
-        p.edit().putLong("trial_last_seen",Math.max(seen,now)).apply();
-        return now-start<7L*24L*60L*60L*1000L;
-    }
-}
+        return true;
+    }}
