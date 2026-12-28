@@ -111,4 +111,5 @@ public final class LicenseAccessGate {
      */
     public static boolean isAccessAllowed(Context c) {
         return true;
-    }}
+    }
+}
