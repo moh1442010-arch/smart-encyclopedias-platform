@@ -357,7 +357,9 @@ public final class UiText {
             "تعذر حفظ الترخيص والتحقق منه على هذا الجهاز. بياناتك لم تُحذف.\tThe licence could not be saved and verified on this device. Your data was not deleted.\n" +
             "تعذر الاتصال بخدمة التفعيل. تحقق من الإنترنت وحاول مرة أخرى.\tCould not connect to activation service. Check your internet and try again.\n" +
             "تم تفعيل اشتراكك بنجاح. سجّل الدخول للمتابعة.\tYour subscription was activated successfully. Sign in to continue.\n" +
-            "تعذر التحقق من الترخيص. بياناتك محفوظة؛ تواصل مع الدعم.\tCould not verify the licence. Your data is saved; contact support.\n";
+            "تعذر التحقق من الترخيص. بياناتك محفوظة؛ تواصل مع الدعم.\tCould not verify the licence. Your data is saved; contact support.\n" +
+            "🛡️ إدارة تراخيص تطبيقات العملاء\t🛡️ Customer App Licensing Center\n" +
+            "مساحة العمل المحلية متاحة دون قفل تجريبي\tLocal workspace remains available without a trial lock\n";
         for (String line : entries.split("\\n")) {
             int tab = line.indexOf('\t');
             if (tab > 0) WORDS.put(line.substring(0, tab), line.substring(tab + 1));
